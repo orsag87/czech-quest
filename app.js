@@ -292,10 +292,10 @@ function openStory(id){
   current=STORIES.find(s=>s.id===id);
   document.getElementById("rTitle").textContent=current.titleCz;
   document.getElementById("rSub").textContent=current.titleEn;
-  document.getElementById("rBody").innerHTML=renderStory(current.text);
+  document.getElementById("rBody").innerHTML=renderReadingBody(current.text);
   document.getElementById("rGloss").innerHTML=buildGlossary(current.text).map(([cz,en])=>`<div class="gi"><span class="cz">${cz}</span><span class="en">${en}</span><button class="gsp" aria-label="Přehrát výslovnost">🔊</button></div>`).join("");
   document.querySelectorAll("#rGloss .gi").forEach(row=>{ const cz=row.querySelector(".cz").textContent; row.onclick=()=>speakWord(cz); });
-  bindGlosses(); show("reading"); setSpeakUI(false);
+  bindGlosses(); show("reading"); resetPlayer();
   const f=document.getElementById("footer"); f.classList.remove("hidden");
   const b=document.getElementById("footerBtn"); b.textContent="Spustit kvíz · Start quiz"; b.onclick=startQuiz;
   document.getElementById("reading").scrollTop=0;
@@ -304,40 +304,85 @@ function openStory(id){
 function bindGlosses(){
   document.querySelectorAll("#rBody .gloss").forEach(g=>{
     g.onclick=(e)=>{
-      const w=g.classList.contains("active");
+      const wasActive=g.classList.contains("active");
       document.querySelectorAll(".gloss.active").forEach(x=>x.classList.remove("active"));
-      if(!w){ g.classList.add("active"); const cz=g.firstChild.textContent.trim(); enrollWord(cz,1); save(); speakWord(cz); }
+      if(!wasActive){
+        g.classList.add("active");
+        const cz=g.firstChild.textContent.trim(); enrollWord(cz,1); save();
+        if(g.dataset.i) wIndex=+g.dataset.i;   // tapping a word moves the player cursor there
+        highlightWord(wIndex); speakWord(cz);
+      }
       e.stopPropagation();
     };
   });
 }
 document.body.addEventListener("click",()=>document.querySelectorAll(".gloss.active").forEach(x=>x.classList.remove("active")));
 
-/* ---- Read-aloud + per-word pronunciation ---- */
-let speaking=false;
+/* ---- Read-aloud: word-by-word player (⏮ ▶/⏸ ⏭) ---- */
+let words=[], wIndex=0, playing=false, playRate=1;
 function czVoice(){ return ("speechSynthesis" in window) ? speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith("cs")) : null; }
-function setSpeakUI(on){
-  speaking=on;
-  const s=document.getElementById("stopBtn"); if(s) s.disabled=!on;
-  const p=document.getElementById("playBtn"); if(p) p.textContent = on ? "⏹ Zastavit · Stop" : "▶ Přečíst nahlas";
+/* tokenize story into words (glosses stay one tappable token); build words[] for TTS */
+function renderReadingBody(text){
+  words=[]; let html=""; const re=/(\[[^|\]]+\|[^\]]+\])|(\s+)|([^\s\[]+)/g; let m;
+  while((m=re.exec(text))){
+    if(m[1]){ const g=/\[([^|\]]+)\|([^\]]+)\]/.exec(m[1]); const i=words.length; words.push(g[1]);
+      html+=`<span class="gloss wtok" data-i="${i}">${g[1]}<span class="pop">${g[2]}</span></span>`; }
+    else if(m[2]){ html+=m[2]; }
+    else { const i=words.length; words.push(m[3]); html+=`<span class="wtok" data-i="${i}">${m[3]}</span>`; }
+  }
+  return html;
 }
-function stopSpeaking(){ if(window.speechSynthesis) speechSynthesis.cancel(); setSpeakUI(false); }
-function speak(rate){
-  const tip=document.getElementById("rTip");
-  if(!("speechSynthesis" in window)){ tip.textContent="Read-aloud isn't supported here."; return; }
-  if(speaking && rate===1){ stopSpeaking(); return; }   // main button toggles stop while it's reading
+function playerText(w){ return (w||"").replace(/[„“”"»«()\[\]{}.,!?;:—–…]/g," ").replace(/\s+/g," ").trim(); }
+function highlightWord(i){
+  document.querySelectorAll("#rBody .wtok.speaking").forEach(x=>x.classList.remove("speaking"));
+  const el=document.querySelector(`#rBody .wtok[data-i="${i}"]`);
+  if(el){ el.classList.add("speaking"); el.scrollIntoView({block:"center"}); }
+}
+function updatePlayerUI(){ const b=document.getElementById("ppBtn"); if(b) b.textContent = playing ? "⏸" : "▶"; }
+function speakIndex(i, auto){
+  if(i<0 || i>=words.length){ playing=false; updatePlayerUI(); return; }
+  wIndex=i; highlightWord(i);
+  if(!("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(plainText(current.text)); u.lang="cs-CZ"; u.rate=rate;
-  const cz=czVoice();
-  if(cz) u.voice=cz; else tip.textContent="No Czech voice on this device yet — add one in Settings ▸ Accessibility ▸ Spoken Content for correct pronunciation.";
-  u.onend=()=>setSpeakUI(false); u.onerror=()=>setSpeakUI(false);
-  speechSynthesis.speak(u); setSpeakUI(true);
+  const t=playerText(words[i]);
+  if(!t){ if(auto && playing && i<words.length-1) speakIndex(i+1, true); return; }
+  const u=new SpeechSynthesisUtterance(t); u.lang="cs-CZ"; u.rate=playRate;
+  const v=czVoice(); if(v) u.voice=v;
+  u.onend=()=>{ if(auto && playing){ if(wIndex<words.length-1) speakIndex(wIndex+1, true); else { playing=false; updatePlayerUI(); } } };
+  speechSynthesis.speak(u);
+}
+function playPause(){
+  const tip=document.getElementById("rTip");
+  if(!("speechSynthesis" in window)){ if(tip) tip.textContent="Read-aloud isn't supported here."; return; }
+  if(!czVoice() && tip) tip.textContent="No Czech voice on this device yet — add one in Settings ▸ Accessibility ▸ Spoken Content for correct pronunciation.";
+  if(!words.length) return;
+  if(playing){ playing=false; speechSynthesis.cancel(); updatePlayerUI(); }
+  else { playing=true; updatePlayerUI(); speakIndex(wIndex, true); }
+}
+function stepWord(d){
+  if(!words.length) return;
+  const wasPlaying=playing;
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  const i=Math.max(0, Math.min(words.length-1, wIndex + d));
+  playing=wasPlaying; updatePlayerUI();
+  speakIndex(i, wasPlaying);   // if it was playing, keep rolling from the new word
+}
+function toggleSlow(){
+  playRate = (playRate===1) ? 0.6 : 1;
+  const b=document.getElementById("slowBtn"); if(b) b.textContent = (playRate===1) ? "🐢 Pomalu" : "🐇 Norm.";
+  if(playing) speakIndex(wIndex, true);
+}
+function resetPlayer(){
+  playing=false; wIndex=0;
+  if(window.speechSynthesis) speechSynthesis.cancel();
+  document.querySelectorAll("#rBody .wtok.speaking").forEach(x=>x.classList.remove("speaking"));
+  updatePlayerUI();
 }
 function speakWord(w){
   if(!("speechSynthesis" in window) || !w) return;
-  speechSynthesis.cancel(); setSpeakUI(false);
-  const u=new SpeechSynthesisUtterance(w); u.lang="cs-CZ"; u.rate=0.9;
-  const cz=czVoice(); if(cz) u.voice=cz;
+  playing=false; updatePlayerUI(); speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(playerText(w)); u.lang="cs-CZ"; u.rate=Math.min(playRate,0.9);
+  const v=czVoice(); if(v) u.voice=v;
   speechSynthesis.speak(u);
 }
 if("speechSynthesis" in window) speechSynthesis.onvoiceschanged=()=>{};

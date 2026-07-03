@@ -186,11 +186,16 @@
   .sheet .reset{background:none;border:none;color:var(--red);font-size:13px;cursor:pointer;text-decoration:underline}
   .sheet .place-link{background:none;border:none;color:var(--sage);font-size:13px;cursor:pointer;text-decoration:underline}
 
-  /* audio: glossary speaker + stop button */
+  /* audio: word-by-word player + glossary speaker */
   .glossbox .gi{cursor:pointer}
   .gsp{background:none;border:none;font-size:15px;cursor:pointer;padding:0 2px 0 10px;opacity:.7;flex:none}
   .gsp:active{transform:scale(.88)}
-  #stopBtn:disabled{opacity:.35;cursor:default}
+  .player{display:flex;align-items:center;gap:9px;margin:16px 0 8px}
+  .pbtn{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ink);flex:none}
+  .pbtn.play{width:54px;height:54px;background:var(--lvl);color:#fff;border:none;font-size:20px;transition:background .3s}
+  .pbtn:active{transform:scale(.93)}
+  .player .btn.small{margin-left:auto}
+  .wtok.speaking{background:var(--gold-tint);border-radius:5px;box-shadow:0 0 0 3px var(--gold-tint)}
 
   /* word match */
   .review.practice{border-color:var(--lvl)}
@@ -256,12 +261,13 @@
     <h1 class="story-title" id="rTitle"></h1>
     <p class="story-sub" id="rSub"></p>
     <div class="story-body" id="rBody"></div>
-    <div class="audio-row">
-      <button class="btn ghost small" id="playBtn" onclick="speak(1)">▶ Přečíst nahlas</button>
-      <button class="btn ghost small" onclick="speak(0.7)">🐢 Pomalu</button>
-      <button class="btn ghost small" id="stopBtn" onclick="stopSpeaking()" disabled>⏹ Stop</button>
+    <div class="player" id="player">
+      <button class="pbtn" onclick="stepWord(-1)" aria-label="Předchozí slovo">⏮</button>
+      <button class="pbtn play" id="ppBtn" onclick="playPause()" aria-label="Přehrát / pauza">▶</button>
+      <button class="pbtn" onclick="stepWord(1)" aria-label="Další slovo">⏭</button>
+      <button class="btn ghost small" id="slowBtn" onclick="toggleSlow()">🐢 Pomalu</button>
     </div>
-    <p class="readtip" id="rTip">Klepni na slovo — uvidíš překlad a uslyšíš výslovnost · Tap a word for its meaning &amp; sound.</p>
+    <p class="readtip" id="rTip">▶ přehraje po slovech · ⏮ ⏭ krok po slově · Play word-by-word; step with ⏮ ⏭. Tap a word for its meaning.</p>
     <div class="glabel">Slovníček · Glossary</div>
     <div class="glossbox" id="rGloss"></div>
   </div>
