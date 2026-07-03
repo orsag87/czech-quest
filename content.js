@@ -348,7 +348,7 @@ const LESSONS = [
     body:"Czech past tense = <b>past participle</b> + present of <b>být</b> (only for I / you).<br><br>The participle ends in <b>-l</b> (he), <b>-la</b> (she), <b>-lo</b> (it), <b>-li</b> (they).<br>• já: <b>byl/byla jsem</b>, jel/jela jsem<br>• ty: <b>byl/byla jsi</b><br>• on/ona/ono: the helper <b>drops</b> — <b>jel</b>, <b>jela</b><br>• my: <b>jeli jsme</b> · oni: <b>jeli</b><br><br>Word order: the little helper (<b>jsem/jsi</b>) sits in <b>second position</b>: „Včera <b>jsem</b> byl doma.“",
     practice:[
       { q:"Petr včera ___ do kina.", opts:["šel","šla","šli"], a:0, skill:"past-tense", explain:"<b>Petr</b> = masculine singular → <b>šel</b>. (šla = feminine, šli = plural.)" },
-      { q:"Doplň (my, být): Včera jsme ___ doma celý den.", opts:[], a:["byli"], type:"fill", skill:"past-tense", explain:"<b>byli jsme</b> = we were. Participle -li + helper jsme." },
+      { q:"Doplň (my, být): Včera jsme ___ doma celý den.", opts:[], a:["byli","byly"], type:"fill", skill:"past-tense", explain:"<b>byli jsme</b> = we were. Participle -li (or -ly) + helper jsme." },
       { q:"„Jela jsem vlakem“ znamená:", opts:["I go by train","I went by train","I will go by train"], a:1, skill:"translation", explain:"Past tense, feminine speaker: <b>jela jsem</b> = I went." },
       { q:"Přelož: „We bought bread.“", opts:["Kupujeme chleba","Koupili jsme chleba","Koupíme chleba"], a:1, skill:"translation", explain:"Past: <b>koupili jsme</b> = we bought. (kupujeme = present, koupíme = future.)" },
       { q:"Který tvar je správně? (ona, vidět)", opts:["viděl","viděla","viděli"], a:1, skill:"past-tense", explain:"Feminine singular → <b>viděla</b>." }
@@ -387,7 +387,7 @@ const LESSONS = [
       { q:"„Proto“ znamená:", opts:["because","therefore","although"], a:1, skill:"connectives", explain:"<b>proto</b> = therefore / that's why (gives the result)." },
       { q:"Doplň (purpose): Učím se česky, ___ mohl mluvit s rodinou.", opts:[], a:["abych"], type:"fill", skill:"grammar-clauses", explain:"<b>abych</b> = so that I (purpose clause)." },
       { q:"Přelož: „I stayed home because it was raining.“", opts:["Zůstal jsem doma, ale pršelo","Zůstal jsem doma, protože pršelo","Zůstal jsem doma, proto pršelo"], a:1, skill:"connectives", explain:"<b>protože</b> = because: …protože pršelo." },
-      { q:"Která spojka vyjadřuje kontrast (but)?", opts:["a","ale","nebo"], a:1, skill:"connectives", explain:"<b>ale</b> = but (contrast). a = and, nebo = or." }
+      { q:"Které slovo znamená „but“?", opts:["a","ale","nebo"], a:1, skill:"connectives", explain:"<b>ale</b> = but. (a = and, nebo = or.)" }
     ]}
 ];
 
