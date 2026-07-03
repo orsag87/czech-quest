@@ -47,7 +47,12 @@ const SKILLS = {
   "cases":           { name:"Noun cases", lesson:"Czech endings shift by role in the sentence. <b>káva</b> → <b>piju kávu</b> (the object takes accusative). Don't grind tables — notice the ending change in each sentence you read." },
   "grammar-clauses": { name:"Complex sentences", lesson:"Watch the joining words: <b>aby / abychom</b> (so that), <b>místo aby</b> (instead of), <b>jestli / zda</b> (whether). These often trigger a special verb form." },
   "translation":     { name:"Translation", lesson:"Go both ways. Don't just recognize Czech → English — force yourself to <i>produce</i> Czech from English, out loud. Production is where real fluency is built." },
-  "prepositions":    { name:"Prepositions & cases", lesson:"Every Czech preposition selects a case: <b>do</b> + genitive (do školy), <b>v/ve</b> + locative (v Praze), <b>na</b> + accusative for motion / locative for place, <b>s/se</b> + instrumental (s kamarádem), <b>z/ze</b> + genitive (z práce). Learn preposition + case as one unit." }
+  "prepositions":    { name:"Prepositions & cases", lesson:"Every Czech preposition selects a case: <b>do</b> + genitive (do školy), <b>v/ve</b> + locative (v Praze), <b>na</b> + accusative for motion / locative for place, <b>s/se</b> + instrumental (s kamarádem), <b>z/ze</b> + genitive (z práce). Learn preposition + case as one unit." },
+  "aspect":          { name:"Verbal aspect", lesson:"Czech verbs pair up: <b>imperfective</b> (process / repetition: dělat, psát, číst) vs <b>perfective</b> (one finished action / result: udělat, napsat, přečíst). Ongoing process → imperfective; done-and-finished → perfective." },
+  "future":          { name:"Future tense", lesson:"Two futures. Imperfective: <b>budu + infinitive</b> (budu dělat = I'll be doing). Perfective verbs use their <b>present form</b> for future meaning (udělám = I'll get it done). Never put <b>budu</b> before a perfective." },
+  "comparatives":    { name:"Comparatives & superlatives", lesson:"More = -ejší/-ší (rychlý → <b>rychlejší</b>); most = <b>nej-</b> (nejrychlejší). 'Than' = <b>než</b>. Irregulars: dobrý → <b>lepší</b>, špatný → <b>horší</b>, velký → <b>větší</b>, malý → <b>menší</b>." },
+  "reflexives":      { name:"Reflexive verbs (se / si)", lesson:"Many verbs carry <b>se</b> or <b>si</b>: dívat <b>se</b> (watch), mýt <b>se</b> (wash oneself), učit <b>se</b> (study); koupit <b>si</b>, dát <b>si</b> (for oneself). <b>se</b> = accusative self, <b>si</b> = dative self. It sits in second position." },
+  "relative":        { name:"Relative clauses (který)", lesson:"<b>který / která / které</b> = who / which / that. It agrees in gender & number with the noun it refers to, but takes its <b>case</b> from its role in its own clause: „kniha, <b>kterou</b> čtu“ (object → accusative)." }
 };
 
 /* Each story's first quiz question type/skill should roughly match its content.
@@ -388,6 +393,53 @@ const LESSONS = [
       { q:"Doplň (purpose): Učím se česky, ___ mohl mluvit s rodinou.", opts:[], a:["abych"], type:"fill", skill:"grammar-clauses", explain:"<b>abych</b> = so that I (purpose clause)." },
       { q:"Přelož: „I stayed home because it was raining.“", opts:["Zůstal jsem doma, ale pršelo","Zůstal jsem doma, protože pršelo","Zůstal jsem doma, proto pršelo"], a:1, skill:"connectives", explain:"<b>protože</b> = because: …protože pršelo." },
       { q:"Které slovo znamená „but“?", opts:["a","ale","nebo"], a:1, skill:"connectives", explain:"<b>ale</b> = but. (a = and, nebo = or.)" }
+    ]},
+
+  /* ===================== B2 ===================== */
+  { id:"b2L-vid", level:"B2", diff:1, title:"Vid: dokonavý / nedokonavý", titleEn:"Verbal aspect",
+    body:"Czech verbs come in <b>pairs</b>:<br><br>• <b>nedokonavý</b> (imperfective) — a process, a habit, no clear end: <b>dělat, psát, číst</b><br>• <b>dokonavý</b> (perfective) — one completed action, a result: <b>udělat, napsat, přečíst</b><br><br>„<b>Psal jsem</b> dopis“ = I was writing a letter (process).<br>„<b>Napsal jsem</b> dopis“ = I wrote / finished a letter (result).",
+    practice:[
+      { q:"„Celý večer jsem psal dopisy.“ Jaký vid?", opts:["dokonavý — hotovo","nedokonavý — proces","budoucí"], a:1, skill:"aspect", explain:"An ongoing process (all evening) → <b>imperfective</b> (psal). Finishing one letter = „napsal jsem dopis“." },
+      { q:"Které sloveso je dokonavé (finished)?", opts:["dělat","udělat","dělával"], a:1, skill:"aspect", explain:"<b>udělat</b> = perfective (one completed action). dělat = imperfective." },
+      { q:"„I read the whole book (and finished it).“ — vyber:", opts:["Četl jsem knihu","Přečetl jsem celou knihu","Čtu knihu"], a:1, skill:"aspect", explain:"Finished → perfective <b>přečetl jsem</b>. Četl jsem = was reading (process)." },
+      { q:"Doplň dokonavé sloveso: Konečně jsem ten úkol ___. (udělat)", opts:[], a:["udělal","udělala"], type:"fill", skill:"aspect", explain:"<b>udělal jsem</b> = I got it done (perfective — the result)." },
+      { q:"„Napsal jsem dopis“ zdůrazňuje:", opts:["that I was busy writing","that the letter is finished","that I write often"], a:1, skill:"aspect", explain:"Perfective highlights the <b>completed result</b> — the letter is done." }
+    ]},
+  { id:"b2L-budoucnost", level:"B2", diff:2, title:"Budoucí čas", titleEn:"Future tense",
+    body:"Two ways to say the future:<br><br>• <b>Imperfective</b>: <b>budu + infinitive</b> — budu pracovat = I'll be working, budu se učit = I'll study<br>• <b>Perfective</b>: use the verb's <b>present form</b> with future meaning — udělám = I'll do it, přijdu = I'll come, napíšu = I'll write<br><br>⚠️ Never put <b>budu</b> in front of a perfective („budu udělat“ ✗ → say <b>udělám</b>).",
+    practice:[
+      { q:"Jak řekneš „I will be working“?", opts:["pracuju","budu pracovat","pracoval jsem"], a:1, skill:"future", explain:"Imperfective future = <b>budu + infinitive</b>." },
+      { q:"„Zítra ti pomůžu.“ — jaký čas?", opts:["minulý","budoucí","přítomný"], a:1, skill:"future", explain:"<b>pomůžu</b> is a perfective present form used for the future = I'll help. „Zítra“ confirms it." },
+      { q:"Přelož: „Tomorrow I'll write the email.“ (napsat)", opts:["Zítra píšu e-mail","Zítra napíšu e-mail","Zítra budu napsat e-mail"], a:1, skill:"future", explain:"Perfective future = present form <b>napíšu</b>. Never „budu napsat“." },
+      { q:"Doplň budoucí (imperfective): Večer ___ číst. (já)", opts:[], a:["budu"], type:"fill", skill:"future", explain:"<b>budu číst</b> = I'll be reading (budu + infinitive)." },
+      { q:"Co je špatně?", opts:["Udělám to zítra","Budu udělat to","Budu to dělat"], a:1, skill:"future", explain:"<b>Budu udělat</b> is wrong — no budu before a perfective. Say <b>udělám</b>." }
+    ]},
+  { id:"b2L-stupnovani", level:"B2", diff:3, title:"Stupňování", titleEn:"Comparatives & superlatives",
+    body:"• <b>More</b> = -ejší / -ší: rychlý → <b>rychlejší</b>, starý → <b>starší</b><br>• <b>Most</b> = <b>nej-</b>: nejrychlejší<br>• <b>than</b> = <b>než</b><br><br>Irregulars to memorize: dobrý → <b>lepší</b> → nejlepší · špatný → <b>horší</b> → nejhorší · velký → <b>větší</b> · malý → <b>menší</b>.<br>Adverbs too: dobře → <b>lépe</b>, rychle → <b>rychleji</b>.",
+    practice:[
+      { q:"„dobrý“ → comparative:", opts:["dobřejší","lepší","nejlepší"], a:1, skill:"comparatives", explain:"Irregular: dobrý → <b>lepší</b> (better). nejlepší = best." },
+      { q:"Doplň: Praha je ___ než Brno. (velký)", opts:[], a:["větší"], type:"fill", skill:"comparatives", explain:"velký → <b>větší</b> (bigger); 'than' = než." },
+      { q:"Přelož: „He runs faster than me.“ (rychle)", opts:["Běhá rychle jako já","Běhá rychleji než já","Běhá nejrychleji"], a:1, skill:"comparatives", explain:"Comparative adverb <b>rychleji</b> + <b>než</b> = faster than." },
+      { q:"„nejhorší“ znamená:", opts:["worse","the worst","the best"], a:1, skill:"comparatives", explain:"<b>nej-</b> + horší = <b>the worst</b>." },
+      { q:"Doplň superlativ: Je to ___ film, co jsem viděl. (dobrý)", opts:[], a:["nejlepší"], type:"fill", skill:"comparatives", explain:"<b>nejlepší</b> = the best." }
+    ]},
+  { id:"b2L-zvratna", level:"B2", diff:4, title:"Zvratná slovesa (se / si)", titleEn:"Reflexive verbs",
+    body:"Lots of verbs carry <b>se</b> or <b>si</b>.<br><br>• <b>se</b> = 'self' (accusative): dívat <b>se</b> (watch), mýt <b>se</b> (wash oneself), učit <b>se</b> (study)<br>• <b>si</b> = 'to / for oneself' (dative): koupit <b>si</b>, dát <b>si</b> (have / order), představit <b>si</b> (imagine)<br><br>The se/si likes second position: „Každý den <b>se</b> učím.“",
+    practice:[
+      { q:"Doplň: Ráno ___ myju. (I wash myself)", opts:[], a:["se"], type:"fill", skill:"reflexives", explain:"<b>mýt se</b> = to wash oneself → „Ráno se myju.“" },
+      { q:"„Dám si kávu.“ — proč „si“?", opts:["it means 'we'","'for myself' (dative)","it's past tense"], a:1, skill:"reflexives", explain:"<b>si</b> = for oneself (dative): dát si = to have / order." },
+      { q:"Přelož: „I'm learning Czech.“", opts:["Učím český","Učím se česky","Učím se český"], a:1, skill:"reflexives", explain:"<b>učit se</b> (reflexive) + adverb <b>česky</b>: Učím se česky." },
+      { q:"Doplň: Koupil ___ nové boty. (for himself)", opts:[], a:["si"], type:"fill", skill:"reflexives", explain:"<b>koupit si</b> = to buy for oneself → koupil si." },
+      { q:"Které je správně?", opts:["Dívám televizi","Dívám se na televizi","Dívám se televizi"], a:1, skill:"reflexives", explain:"<b>dívat se na</b> + accusative: dívám se na televizi." }
+    ]},
+  { id:"b2L-vztazne", level:"B2", diff:5, title:"Vztažné věty (který)", titleEn:"Relative clauses",
+    body:"<b>který / která / které</b> = who / which / that.<br><br>It <b>agrees in gender & number</b> with the noun it describes — but its <b>case</b> comes from its job in its own clause.<br><br>„To je kniha, <b>kterou</b> čtu.“ = the book (that) I'm reading — <i>kniha</i> is feminine, and here it's the object → <b>kterou</b> (accusative).<br>„muž, <b>který</b> tam bydlí“ — subject → nominative.",
+    practice:[
+      { q:"Doplň: To je ten film, ___ jsem ti doporučil. (that)", opts:[], a:["který"], type:"fill", skill:"relative", explain:"<i>film</i> (masc.) as object here → <b>který</b>." },
+      { q:"„žena, kterou znám“ — proč „kterou“?", opts:["it's plural","she's the object (accusative)","it's future"], a:1, skill:"relative", explain:"<i>žena</i> is feminine and here the <b>object</b> → <b>kterou</b> (accusative)." },
+      { q:"Přelož: „the house where I live“", opts:["dům, který bydlím","dům, ve kterém bydlím","dům, kterého bydlím"], a:1, skill:"relative", explain:"'where' = <b>ve kterém</b> (in which — locative): dům, ve kterém bydlím." },
+      { q:"Doplň: Kamarádka, ___ mi pomohla, je učitelka. (who)", opts:[], a:["která"], type:"fill", skill:"relative", explain:"Feminine subject → <b>která</b> (nominative)." },
+      { q:"„který“ se řídí:", opts:["only by the noun before it","gender + number from the noun, case from its own clause","it's always nominative"], a:1, skill:"relative", explain:"Agreement (gender/number) from the noun it refers to; <b>case</b> from its role in its clause." }
     ]}
 ];
 
