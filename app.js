@@ -23,7 +23,8 @@ const DEFAULTS = {
   badges:{},           // badgeId -> earned timestamp
   placed:false,        // has she done (or skipped) the placement test
   dayXp:0, dayKey:null, // daily-goal tracking
-  freezes:2            // streak freezes banked (a missed day auto-consumes one)
+  freezes:2,           // streak freezes banked (a missed day auto-consumes one)
+  lessonsDone:{}       // grammar-lesson id -> true (practiced)
 };
 let S = clone(DEFAULTS);
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
@@ -107,6 +108,8 @@ function markActivity(){
 }
 function levelIdx(l){ return LEVELS.indexOf(l); }
 function storiesAt(l){ return STORIES.filter(s=>s.level===l).sort((a,b)=>(a.diff||0)-(b.diff||0)); }
+function lessonsAt(l){ return (window.LESSONS||[]).filter(x=>x.level===l).sort((a,b)=>(a.diff||0)-(b.diff||0)); }
+function langBank(l){ const out=[]; lessonsAt(l).forEach(x=>(x.practice||[]).forEach(q=>out.push(q))); return out; }
 const VIEWS = ["home","reading","quiz","lesson","results","placement","match"];
 function show(id){ VIEWS.forEach(v=>document.getElementById(v).classList.toggle("hidden", v!==id)); }
 
@@ -261,6 +264,15 @@ function renderHome(){
   document.getElementById("badgeStrip").innerHTML = earned.length
     ? `<div class="sechead" style="margin-top:6px">Odznaky · Badges</div><div class="badges">${earned.map(id=>`<div class="badge" title="${BADGES[id].desc}">${BADGES[id].icon}<span>${BADGES[id].name}</span></div>`).join("")}</div>` : "";
 
+  // grammar lessons (Language Lab) — only where lessons exist for this level
+  const lessons=lessonsAt(S.level);
+  document.getElementById("lessonSec").innerHTML = lessons.length
+    ? `<div class="sechead">Lekce · Grammar &amp; language</div>` + lessons.map(l=>{
+        const done=!!S.lessonsDone[l.id];
+        return `<div class="story-card ${done?'done':''}" onclick="openGrammarLesson('${l.id}')"><div class="story-num">${done?'✓':'📘'}</div><div class="story-meta"><div class="t">${l.title}</div><div class="e">${l.titleEn}</div></div></div>`;
+      }).join("")
+    : "";
+
   // story list
   const list=storiesAt(S.level);
   document.getElementById("storyList").innerHTML = list.map((s,i)=>{
@@ -397,6 +409,13 @@ function finishQuiz(){
     renderResults({ acc, stars:acc>=1?3:acc>=0.66?2:acc>=0.33?1:0, gained:qCorrect*10, special:"srs" });
     return;
   }
+  if(mode==="grammar"){
+    const gained=qCorrect*12; S.xp+=gained; bumpDay(gained); markActivity();
+    if(currentLessonId) S.lessonsDone[currentLessonId]=true;
+    save();
+    renderResults({ acc, stars:acc>=1?3:acc>=0.66?2:acc>=0.33?1:0, gained, special:"grammar" });
+    return;
+  }
   if(mode==="practice"){
     S.xp+=qCorrect*10; bumpDay(qCorrect*10); markActivity();
     if(acc>=0.7) delete S.miss[practiceSkill]; else S.miss[practiceSkill]=2;
@@ -474,6 +493,7 @@ function renderResults({acc,stars,gained,move,prevLevel,topMissed,newBadges,spec
   let headline = special==="srs" ? `Opakování hotovo, ${LEARNER}!`
               : special==="practice" ? `Procvičování hotovo, ${LEARNER}!`
               : special==="match" ? `Spojování hotovo, ${LEARNER}!`
+              : special==="grammar" ? `Lekce hotová, ${LEARNER}!`
               : msgs[stars];
   const freezeBanner = S._streakEvent==="froze" ? `<div class="banner up">🛡️ Streak saved, ${LEARNER}! A banked freeze covered a missed day — you're still on a ${S.streak}-day streak 🔥.</div>` : "";
 
@@ -627,14 +647,47 @@ function finishMatch(){
 function startBoss(){
   mode="boss";
   const lvl=S.level;
-  // pull all questions from this level's stories, prefer trick + variety, cap ~8
-  let pool=[]; storiesAt(lvl).forEach(s=>s.quiz.forEach(q=>pool.push(q)));
-  // add a couple harder items from next level for a real challenge
-  const nxt=LEVELS[levelIdx(lvl)+1];
-  if(nxt) storiesAt(nxt).forEach(s=>s.quiz.slice(0,1).forEach(q=>pool.push(q)));
-  pool=shuffle(pool); pool=pool.slice(0, Math.min(8, pool.length));
+  // Prefer real LANGUAGE questions (grammar/usage/translation) from the level's
+  // lessons — this is what makes a boss test comprehension, not story recall.
+  let lang=shuffle(langBank(lvl));
+  let story=[]; storiesAt(lvl).forEach(s=>s.quiz.forEach(q=>story.push(q))); story=shuffle(story);
+  let pool;
+  if(lang.length>=5){
+    // mostly language questions + a couple story items for variety
+    pool=lang.slice(0,6).concat(story.slice(0,2));
+  } else {
+    // no lessons at this level yet → fall back to stories (+ a taste of next level)
+    pool=story.slice();
+    const nxt=LEVELS[levelIdx(lvl)+1];
+    if(nxt) storiesAt(nxt).forEach(s=>s.quiz.slice(0,1).forEach(q=>pool.push(q)));
+    pool=pool.concat(lang);
+  }
+  pool=shuffle(pool).slice(0, Math.min(8, pool.length));
   current={ titleCz:"Boss checkpoint", titleEn:`Level ${lvl} challenge`, quiz:pool };
   mascot("think","Ukaž, co umíš! 💪", true);
+  startQuiz();
+}
+
+/* ===== GRAMMAR LESSONS (Language Lab) ===== */
+let currentLessonId=null;
+function openGrammarLesson(id){
+  const l=(window.LESSONS||[]).find(x=>x.id===id); if(!l) return;
+  document.getElementById("lessonTitle").textContent=l.title;
+  document.getElementById("lessonSub").textContent=`${l.titleEn} · Lekce`;
+  document.getElementById("lessonBody").innerHTML=l.body;
+  show("lesson");
+  const f=document.getElementById("footer"); f.classList.remove("hidden");
+  const b=document.getElementById("footerBtn");
+  const n=(l.practice||[]).length;
+  b.textContent = n ? `Procvičit (${Math.min(n,6)}) · Practice` : "Domů · Home";
+  b.onclick = n ? ()=>startGrammarPractice(id) : goHome;
+  document.getElementById("lesson").scrollTop=0;
+  mascot("idle","");
+}
+function startGrammarPractice(id){
+  const l=(window.LESSONS||[]).find(x=>x.id===id); if(!l) return;
+  mode="grammar"; currentLessonId=id;
+  current={ titleCz:l.title, titleEn:l.titleEn, quiz:shuffle((l.practice||[]).slice()).slice(0,6) };
   startQuiz();
 }
 

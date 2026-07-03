@@ -45,7 +45,9 @@ const SKILLS = {
   "conditional":     { name:"Conditional (would)", lesson:"'Would' uses <b>bych / bys / by / bychom</b>: <b>chtěl bych</b> (I'd like), <b>nechtěl bych se vrátit</b> (I wouldn't want to go back). For 'if', pair it with <b>kdyby</b>: <b>kdybych měl čas, šel bych</b>." },
   "connectives":     { name:"Linking words", lesson:"Connectives steer the sentence: <b>protože</b> because, <b>ale</b> but, <b>zároveň</b> at the same time, <b>na druhou stranu</b> on the other hand, <b>nakonec</b> finally." },
   "cases":           { name:"Noun cases", lesson:"Czech endings shift by role in the sentence. <b>káva</b> → <b>piju kávu</b> (the object takes accusative). Don't grind tables — notice the ending change in each sentence you read." },
-  "grammar-clauses": { name:"Complex sentences", lesson:"Watch the joining words: <b>aby / abychom</b> (so that), <b>místo aby</b> (instead of), <b>jestli / zda</b> (whether). These often trigger a special verb form." }
+  "grammar-clauses": { name:"Complex sentences", lesson:"Watch the joining words: <b>aby / abychom</b> (so that), <b>místo aby</b> (instead of), <b>jestli / zda</b> (whether). These often trigger a special verb form." },
+  "translation":     { name:"Translation", lesson:"Go both ways. Don't just recognize Czech → English — force yourself to <i>produce</i> Czech from English, out loud. Production is where real fluency is built." },
+  "prepositions":    { name:"Prepositions & cases", lesson:"Every Czech preposition selects a case: <b>do</b> + genitive (do školy), <b>v/ve</b> + locative (v Praze), <b>na</b> + accusative for motion / locative for place, <b>s/se</b> + instrumental (s kamarádem), <b>z/ze</b> + genitive (z práce). Learn preposition + case as one unit." }
 };
 
 /* Each story's first quiz question type/skill should roughly match its content.
@@ -333,6 +335,63 @@ const STORIES = [
     ]}
 ];
 
+/* ============================================================================
+   LESSONS — grammar / language teaching cards + practice ("Language Lab").
+   Each lesson: { id, level, diff, title, titleEn, body(HTML), practice:[questions] }
+   Practice questions use the SAME schema as story quizzes. The per-level Boss
+   pulls from these (real language questions), and each lesson is playable on its
+   own from the home "Lekce" section. QC by Jan (native).
+   B1 seeded first as the proof; other levels to follow.
+   ========================================================================== */
+const LESSONS = [
+  { id:"b1L-minuly", level:"B1", diff:1, title:"Minulý čas", titleEn:"Past tense",
+    body:"Czech past tense = <b>past participle</b> + present of <b>být</b> (only for I / you).<br><br>The participle ends in <b>-l</b> (he), <b>-la</b> (she), <b>-lo</b> (it), <b>-li</b> (they).<br>• já: <b>byl/byla jsem</b>, jel/jela jsem<br>• ty: <b>byl/byla jsi</b><br>• on/ona/ono: the helper <b>drops</b> — <b>jel</b>, <b>jela</b><br>• my: <b>jeli jsme</b> · oni: <b>jeli</b><br><br>Word order: the little helper (<b>jsem/jsi</b>) sits in <b>second position</b>: „Včera <b>jsem</b> byl doma.“",
+    practice:[
+      { q:"Petr včera ___ do kina.", opts:["šel","šla","šli"], a:0, skill:"past-tense", explain:"<b>Petr</b> = masculine singular → <b>šel</b>. (šla = feminine, šli = plural.)" },
+      { q:"Doplň (my, být): Včera jsme ___ doma celý den.", opts:[], a:["byli"], type:"fill", skill:"past-tense", explain:"<b>byli jsme</b> = we were. Participle -li + helper jsme." },
+      { q:"„Jela jsem vlakem“ znamená:", opts:["I go by train","I went by train","I will go by train"], a:1, skill:"translation", explain:"Past tense, feminine speaker: <b>jela jsem</b> = I went." },
+      { q:"Přelož: „We bought bread.“", opts:["Kupujeme chleba","Koupili jsme chleba","Koupíme chleba"], a:1, skill:"translation", explain:"Past: <b>koupili jsme</b> = we bought. (kupujeme = present, koupíme = future.)" },
+      { q:"Který tvar je správně? (ona, vidět)", opts:["viděl","viděla","viděli"], a:1, skill:"past-tense", explain:"Feminine singular → <b>viděla</b>." }
+    ]},
+  { id:"b1L-akuzativ", level:"B1", diff:2, title:"4. pád (akuzativ)", titleEn:"The accusative (object)",
+    body:"The <b>accusative</b> marks the <b>direct object</b> — the thing the action hits. Find it by asking <b>koho / co?</b> (whom / what?).<br><br>• feminine <b>-a → -u</b>: káva → piju <b>kávu</b><br>• masculine <b>animate → -a</b>: vidím <b>kamaráda</b><br>• masculine inanimate & neuter: usually <b>unchanged</b> — mám nový <b>byt</b>, čtu <b>okno</b><br><br>The adjective agrees: „Mám <b>novou knihu</b>.“",
+    practice:[
+      { q:"Doplň: Dám si ___ (káva).", opts:[], a:["kávu"], type:"fill", skill:"cases", explain:"Feminine object <b>káva → kávu</b> (accusative -u)." },
+      { q:"Vyber správně: Vidím ___.", opts:["kamarád","kamaráda","kamarádovi"], a:1, skill:"cases", explain:"Masculine animate accusative → <b>kamaráda</b> (-a)." },
+      { q:"„Mám novou knihu“ — proč „novou“?", opts:["it's plural","the adjective agrees with the accusative object","it's past tense"], a:1, skill:"cases", explain:"<b>knihu</b> is the object (accusative), so the adjective matches: <b>novou</b>." },
+      { q:"Přelož: „I'm reading a book.“", opts:["Čtu kniha","Čtu knihu","Kniha čte"], a:1, skill:"translation", explain:"Object in accusative: <b>Čtu knihu.</b>" },
+      { q:"Doplň: Piju ___ (voda).", opts:[], a:["vodu"], type:"fill", skill:"cases", explain:"<b>voda → vodu</b> (accusative)." }
+    ]},
+  { id:"b1L-predlozky", level:"B1", diff:3, title:"Předložky a pády", titleEn:"Prepositions & cases",
+    body:"Every preposition <b>selects a case</b> — learn them as a pair.<br><br>• <b>do</b> + genitive: do <b>školy</b> (to school)<br>• <b>z/ze</b> + genitive: z <b>práce</b> (from work)<br>• <b>v/ve</b> + locative: v <b>Praze</b> (in Prague)<br>• <b>na</b> + accusative (motion): jdu na <b>poštu</b>  ·  <b>na</b> + locative (place): jsem na <b>poště</b><br>• <b>s/se</b> + instrumental: s <b>kamarádem</b> (with a friend)",
+    practice:[
+      { q:"Doplň: Jdu ___ (do + škola).", opts:[], a:["do školy"], type:"fill", skill:"prepositions", explain:"<b>do + genitive</b>: do školy." },
+      { q:"Vyber správně: Bydlím ___.", opts:["v Praha","v Praze","do Prahy"], a:1, skill:"prepositions", explain:"Location → <b>v + locative</b>: v Praze." },
+      { q:"„S kamarádem“ je jaký pád?", opts:["genitiv","instrumentál","akuzativ"], a:1, skill:"prepositions", explain:"<b>s + instrumental</b>: s kamarádem = with a friend." },
+      { q:"Přelož: „I'm going to the post office.“", opts:["Jsem na poště","Jdu na poštu","Jdu do pošty"], a:1, skill:"prepositions", explain:"Motion → <b>na + accusative</b>: jdu na poštu. (na poště = being there.)" },
+      { q:"Doplň: Vracím se ___ (z + práce).", opts:[], a:["z práce"], type:"fill", skill:"prepositions", explain:"<b>z + genitive</b>: z práce = from work." }
+    ]},
+  { id:"b1L-kondicional", level:"B1", diff:4, title:"Kondicionál", titleEn:"Conditional (would)",
+    body:"'Would' = past participle + <b>bych / bys / by / bychom / byste / by</b>.<br><br>• <b>chtěl bych</b> = I'd like  ·  <b>rád bych</b> = I'd gladly<br>• we: <b>bychom</b> — „<b>Šli bychom</b>.“<br><br>For 'if', pair it with <b>kdyby</b>:<br>„<b>Kdybych</b> měl čas, <b>šel bych</b>.“ = If I had time, I'd go.<br>The bych-word likes <b>second position</b>.",
+    practice:[
+      { q:"„Chtěl bych kávu“ znamená:", opts:["I want coffee","I'd like a coffee","I wanted coffee"], a:1, skill:"conditional", explain:"<b>bych</b> = the 'would' marker: chtěl bych = I'd like." },
+      { q:"Doplň (purpose form): Rád ___ ti pomohl.", opts:[], a:["bych"], type:"fill", skill:"conditional", explain:"<b>Rád bych ti pomohl</b> = I'd gladly help you." },
+      { q:"Přelož: „If I had money, I'd travel.“", opts:["Když mám peníze, cestuju","Kdybych měl peníze, cestoval bych","Měl jsem peníze a cestoval"], a:1, skill:"conditional", explain:"Conditional with <b>kdyby</b>: Kdybych měl peníze, cestoval bych." },
+      { q:"Který tvar znamená „we would“?", opts:["bych","bys","bychom"], a:2, skill:"conditional", explain:"<b>bychom</b> = we would (my bychom)." },
+      { q:"Doplň: Na tvém místě ___ to neudělal.", opts:[], a:["bych"], type:"fill", skill:"conditional", explain:"<b>bych</b>: Na tvém místě bych to neudělal = In your place I wouldn't do it." }
+    ]},
+  { id:"b1L-spojky", level:"B1", diff:5, title:"Spojky", titleEn:"Connectives",
+    body:"Linking words steer the sentence:<br><br>• <b>protože</b> = because (reason)<br>• <b>proto</b> = therefore / that's why (result)<br>• <b>ale</b> = but  ·  <b>a</b> = and  ·  <b>nebo</b> = or<br>• <b>aby / abych</b> = so that (purpose — triggers a special form)<br>• <b>i když / přestože</b> = although<br><br>„Učím se česky, <b>abych</b> mohl mluvit s rodinou.“ = …so that I can speak with the family.",
+    practice:[
+      { q:"Vyber spojku: Zůstal doma, ___ byl nemocný.", opts:["protože","proto","aby"], a:0, skill:"connectives", explain:"<b>protože</b> = because (gives the reason)." },
+      { q:"„Proto“ znamená:", opts:["because","therefore","although"], a:1, skill:"connectives", explain:"<b>proto</b> = therefore / that's why (gives the result)." },
+      { q:"Doplň (purpose): Učím se česky, ___ mohl mluvit s rodinou.", opts:[], a:["abych"], type:"fill", skill:"grammar-clauses", explain:"<b>abych</b> = so that I (purpose clause)." },
+      { q:"Přelož: „I stayed home because it was raining.“", opts:["Zůstal jsem doma, ale pršelo","Zůstal jsem doma, protože pršelo","Zůstal jsem doma, proto pršelo"], a:1, skill:"connectives", explain:"<b>protože</b> = because: …protože pršelo." },
+      { q:"Která spojka vyjadřuje kontrast (but)?", opts:["a","ale","nebo"], a:1, skill:"connectives", explain:"<b>ale</b> = but (contrast). a = and, nebo = or." }
+    ]}
+];
+
 /* Expose for the app (works as plain <script> include). */
 window.SKILLS = SKILLS;
 window.STORIES = STORIES;
+window.LESSONS = LESSONS;
