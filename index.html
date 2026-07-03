@@ -186,6 +186,12 @@
   .sheet .reset{background:none;border:none;color:var(--red);font-size:13px;cursor:pointer;text-decoration:underline}
   .sheet .place-link{background:none;border:none;color:var(--sage);font-size:13px;cursor:pointer;text-decoration:underline}
 
+  /* audio: glossary speaker + stop button */
+  .glossbox .gi{cursor:pointer}
+  .gsp{background:none;border:none;font-size:15px;cursor:pointer;padding:0 2px 0 10px;opacity:.7;flex:none}
+  .gsp:active{transform:scale(.88)}
+  #stopBtn:disabled{opacity:.35;cursor:default}
+
   /* word match */
   .review.practice{border-color:var(--lvl)}
   .matchwrap .mtip{font-size:12.5px;color:var(--ink-soft);font-style:italic;margin:0 2px 16px}
@@ -250,10 +256,11 @@
     <p class="story-sub" id="rSub"></p>
     <div class="story-body" id="rBody"></div>
     <div class="audio-row">
-      <button class="btn ghost small" onclick="speak(1)">▶ Přečíst nahlas</button>
+      <button class="btn ghost small" id="playBtn" onclick="speak(1)">▶ Přečíst nahlas</button>
       <button class="btn ghost small" onclick="speak(0.7)">🐢 Pomalu</button>
+      <button class="btn ghost small" id="stopBtn" onclick="stopSpeaking()" disabled>⏹ Stop</button>
     </div>
-    <p class="readtip" id="rTip">Klepni na podtržené slovo · Tap an underlined word for the meaning.</p>
+    <p class="readtip" id="rTip">Klepni na slovo — uvidíš překlad a uslyšíš výslovnost · Tap a word for its meaning &amp; sound.</p>
     <div class="glabel">Slovníček · Glossary</div>
     <div class="glossbox" id="rGloss"></div>
   </div>

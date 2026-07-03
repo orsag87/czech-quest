@@ -281,31 +281,51 @@ function openStory(id){
   document.getElementById("rTitle").textContent=current.titleCz;
   document.getElementById("rSub").textContent=current.titleEn;
   document.getElementById("rBody").innerHTML=renderStory(current.text);
-  document.getElementById("rGloss").innerHTML=buildGlossary(current.text).map(([cz,en])=>`<div class="gi"><span class="cz">${cz}</span><span class="en">${en}</span></div>`).join("");
-  bindGlosses(); show("reading");
+  document.getElementById("rGloss").innerHTML=buildGlossary(current.text).map(([cz,en])=>`<div class="gi"><span class="cz">${cz}</span><span class="en">${en}</span><button class="gsp" aria-label="Přehrát výslovnost">🔊</button></div>`).join("");
+  document.querySelectorAll("#rGloss .gi").forEach(row=>{ const cz=row.querySelector(".cz").textContent; row.onclick=()=>speakWord(cz); });
+  bindGlosses(); show("reading"); setSpeakUI(false);
   const f=document.getElementById("footer"); f.classList.remove("hidden");
   const b=document.getElementById("footerBtn"); b.textContent="Spustit kvíz · Start quiz"; b.onclick=startQuiz;
   document.getElementById("reading").scrollTop=0;
-  mascot("read","Klepni na podtržená slova 👇");
+  mascot("read","Klepni na slova 👇");
 }
 function bindGlosses(){
   document.querySelectorAll("#rBody .gloss").forEach(g=>{
     g.onclick=(e)=>{
       const w=g.classList.contains("active");
       document.querySelectorAll(".gloss.active").forEach(x=>x.classList.remove("active"));
-      if(!w){ g.classList.add("active"); enrollWord(g.firstChild.textContent.trim(),1); save(); }
+      if(!w){ g.classList.add("active"); const cz=g.firstChild.textContent.trim(); enrollWord(cz,1); save(); speakWord(cz); }
       e.stopPropagation();
     };
   });
 }
 document.body.addEventListener("click",()=>document.querySelectorAll(".gloss.active").forEach(x=>x.classList.remove("active")));
+
+/* ---- Read-aloud + per-word pronunciation ---- */
+let speaking=false;
+function czVoice(){ return ("speechSynthesis" in window) ? speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith("cs")) : null; }
+function setSpeakUI(on){
+  speaking=on;
+  const s=document.getElementById("stopBtn"); if(s) s.disabled=!on;
+  const p=document.getElementById("playBtn"); if(p) p.textContent = on ? "⏹ Zastavit · Stop" : "▶ Přečíst nahlas";
+}
+function stopSpeaking(){ if(window.speechSynthesis) speechSynthesis.cancel(); setSpeakUI(false); }
 function speak(rate){
   const tip=document.getElementById("rTip");
   if(!("speechSynthesis" in window)){ tip.textContent="Read-aloud isn't supported here."; return; }
+  if(speaking && rate===1){ stopSpeaking(); return; }   // main button toggles stop while it's reading
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(plainText(current.text)); u.lang="cs-CZ"; u.rate=rate;
-  const cz=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.toLowerCase().startsWith("cs"));
+  const cz=czVoice();
   if(cz) u.voice=cz; else tip.textContent="No Czech voice on this device yet — add one in Settings ▸ Accessibility ▸ Spoken Content for correct pronunciation.";
+  u.onend=()=>setSpeakUI(false); u.onerror=()=>setSpeakUI(false);
+  speechSynthesis.speak(u); setSpeakUI(true);
+}
+function speakWord(w){
+  if(!("speechSynthesis" in window) || !w) return;
+  speechSynthesis.cancel(); setSpeakUI(false);
+  const u=new SpeechSynthesisUtterance(w); u.lang="cs-CZ"; u.rate=0.9;
+  const cz=czVoice(); if(cz) u.voice=cz;
   speechSynthesis.speak(u);
 }
 if("speechSynthesis" in window) speechSynthesis.onvoiceschanged=()=>{};
