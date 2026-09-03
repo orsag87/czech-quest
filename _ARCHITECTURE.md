@@ -48,3 +48,26 @@ manifest.json   PWA metadata. sw.js  Network-first SW (bump CACHE per release). 
 - Auto-save: all state in `localStorage` key `czQuestV2` on every `save()`. Per-device; survives refreshes + updates.
 - **Backup/Restore** (Settings): `exportProgress()`/`importProgress()` — UTF-8-safe base64 of `S` (must use `b64encodeUTF8`/`b64decodeUTF8`, NOT plain btoa, because vocab keys contain Czech diacritics). Manual bridge between devices + safety net. No backend (ADR-009).
 - Push reminders were built and then removed (ADR-009). If re-added: needs a backend/cron + VAPID + install-to-home-screen + a subscription-capture step.
+
+## How to verify a change (there is no test framework)
+No build step means no test runner. The working method, from 2026-09-03:
+
+1. `preview_start` the `czech-quest` config in `SANDBOX_1/.claude/launch.json`
+   (python http.server on 8077, absolute `--directory`).
+2. **Seed state, don't click your way there.** In the console, rebuild a vocab map
+   straight from `STORIES` glosses and assign `S.vocab` / `S.level` / `S.miss`, then call
+   the function under test. Every engine function is a global.
+3. **Assert in bulk, not by eyeball.** Loop 300 simulated boards / all 18 skills / every
+   due-count split and count violations. "0 of 1800" is a result; a screenshot is not.
+4. **Then click it for real** — `find` the button, `computer` click through one full
+   round to results. Seeded state and real clicks catch different bugs (the padding bug
+   only showed on a real click-through).
+5. Sweep the systems you did NOT touch: boss, placement, streak+freezes, backup codec
+   round-trip with diacritics, story-reading enrolment, Language Lab, fresh-user boot.
+6. `read_console_messages onlyErrors` — must be empty.
+7. Clear `localStorage` before you leave, and again after testing against the LIVE origin.
+
+**The trap this catches:** all three regressions in the 2026-09-03 QC audit were in code
+adjacent to the change, in low-count or first-render states that a comfortably-seeded
+manual test sails straight past. Test the states a real user actually lives in — a nearly
+empty vocab, 4 items due, the very first render.

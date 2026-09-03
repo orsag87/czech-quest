@@ -15,6 +15,9 @@ Navigation aid. Not a session log.
 | `sessions/` | Per-session logs | DOCUMENT phase |
 | `.claude/launch.json` | Preview server config (python http.server) | local preview setup |
 
+Preview config now lives in the PARENT repo: `SANDBOX_1/.claude/launch.json`, config name
+`czech-quest`, port 8077, absolute `--directory`. See `_ARCHITECTURE.md` § How to verify a change.
+
 ## Deploy targets
 - GitHub repo: `orsag87/czech-quest` (public)
 - Live URL (Pages): https://orsag87.github.io/czech-quest/
