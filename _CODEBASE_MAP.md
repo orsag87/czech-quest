@@ -20,6 +20,7 @@ Navigation aid. Not a session log.
 - Live URL (Pages): https://orsag87.github.io/czech-quest/
 - Local preview: Claude_Preview MCP @ 8765, via `SANDBOX_1/Czech_Quest` symlink
 
-## Content counts (2026-06-28)
-33 stories — A1:3 A2:5 B1:7 B2:7 C1:6 C2:5 · 713 glosses · 129 quiz questions
+## Content counts (2026-09-03)
+33 stories — A1:3 A2:5 B1:7 B2:7 C1:6 C2:5 · 675 glosses (530 words / 145 phrases) · 129 story quiz questions
+10 Language Lab lessons — B1:5, B2:5 (50 practice questions); A1/A2/C1/C2 still to come
 Roadmap: ~10 per level (pad A1/A2; grow B1–C2).

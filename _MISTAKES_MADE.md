@@ -33,3 +33,28 @@ Lessons learned the hard way. Read before touching this code.
 **Root cause:** Described a server-driven feature using client-only state, without tracing where the data actually lives at send time.
 **Fix:** Corrected to a rotating static message; made the number-aware nudges in-app only. (Feature later removed entirely per ADR-009.)
 **Lesson:** Never promise server-side personalization (live user state inside a push/email/notification) when the architecture has no backend that can read that state at send time. Trace the data path before describing the feature.
+
+### 6. Built a second content system and never rewired the first one to see it
+**Symptom (owner-reported, 2026-09-03):** Jan clicked a weak spot in the Review section
+and got an explanation screen with no exercises. 7 of 18 skills were dead ends.
+**Root cause:** The Language Lab (`LESSONS[].practice`) was added in a later session and
+wired into the **Boss** (`startBoss` → `langBank`) — but `skillPool()`, which feeds the
+weak-spot review, was left reading `STORIES[].quiz` only. The exercises existed; the
+older consumer just never learned about the new source. Worse, the failure was silent:
+`openLesson` gracefully degraded to a "Domů · Home" button, so it looked like a design
+choice rather than a hole.
+**Fix:** `skillPool` unions both sources; `practiceSet()` is contractually non-empty.
+**Lesson:** When adding a second source of the same kind of data, enumerate **every**
+existing consumer of the first source and rewire or consciously exempt each one. And
+never let a missing-content path degrade silently into a plausible-looking UI — if a
+screen can't do its job, that should be loud, not a polite button home.
+
+### 7. Padded a targeted drill with off-target filler
+**Symptom:** First pass at `practiceSet()` topped every skill up to 6 questions. The
+"Prepositions & cases" drill opened with "Co znamená „táta"?" — a random vocab word in a
+grammar drill. Caught in browser verification, not by reading the code.
+**Root cause:** Optimised for a full-looking drill (a uniform count) over a correct one.
+**Fix:** Top-up restricted to `vocab-*` skills; grammar skills run short (5) rather than
+off-target. Last-resort filler only when the pool would otherwise be empty.
+**Lesson:** A consistent-looking number is not a quality signal. For targeted practice,
+fewer on-target items beats a padded set — and click the thing before believing it.

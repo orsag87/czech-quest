@@ -58,14 +58,37 @@ function award(id){
 
 /* ===== GLOSS / VOCAB INDEX (built once from all stories) ===== */
 const GLOSS_RE = /\[([^|\]]+)\|([^\]]+)\]/g;
-const VOCAB_INDEX = {};        // cz -> {en, level}
+const VOCAB_INDEX = {};        // cz -> {en, level, kind}
 const VOCAB_BY_LEVEL = {};     // level -> [cz, ...]
+
+/* A gloss is a WORD if the Czech side is a single token, otherwise a PHRASE
+   ("dívám na", "podle mého názoru"). Word review and word match are strictly
+   words; phrases get their own review lane. */
+function isPhrase(cz){ return /\s/.test((cz||"").trim()); }
+function isWord(cz){ return !isPhrase(cz); }
+
+/* Sentence-initial capitals are an artifact of where the word appeared in the
+   story, not real orthography — and in match/review they leak the answer
+   (capital lines up with capital). Strip them for DISPLAY only, on both sides,
+   keeping genuine proper nouns and the English pronoun "I". */
+const PROPER = new Set(["Vánoce","Ježíšek","Štědrý den","Karlův most","Pražský hrad",
+  "Staroměstském náměstí","Pražané","Praha","Praze","Prahy","Čechy","Česko","Evropa"]);
+function deCap(s){ return s ? s.charAt(0).toLowerCase()+s.slice(1) : s; }
+function showCz(cz){ return PROPER.has(cz) ? cz : deCap(cz); }
+function showEn(cz, en){
+  if(PROPER.has(cz)) return en;
+  const first = (en||"").split(/\s+/)[0] || "";
+  if(first === "I" || first === "I'm" || first === "I'd" || first === "I've") return en;
+  if(first.length>1 && first.slice(1) !== first.slice(1).toLowerCase()) return en;  // acronym / inner caps
+  return deCap(en);
+}
+
 (function buildVocabIndex(){
   STORIES.forEach(s=>{
     let m; GLOSS_RE.lastIndex = 0;
     while((m = GLOSS_RE.exec(s.text))){
       const cz = m[1].trim(), en = m[2].trim();
-      if(!VOCAB_INDEX[cz]){ VOCAB_INDEX[cz] = { en, level:s.level }; (VOCAB_BY_LEVEL[s.level] ||= []).push(cz); }
+      if(!VOCAB_INDEX[cz]){ VOCAB_INDEX[cz] = { en, level:s.level, kind: isPhrase(cz)?"phrase":"word" }; (VOCAB_BY_LEVEL[s.level] ||= []).push(cz); }
     }
   });
 })();
@@ -125,23 +148,38 @@ function reviewWord(cz, correct){
   else { v.wrong++; v.box = Math.max(v.box-1, 0); }
   v.due = Date.now() + (correct ? LEITNER_DAYS[v.box]*864e5 : 6*36e5); // wrong -> ~6h
 }
-function dueWords(){ const now=Date.now(); return Object.keys(S.vocab).filter(cz=>S.vocab[cz].due<=now); }
+function dueAll(){ const now=Date.now(); return Object.keys(S.vocab).filter(cz=>S.vocab[cz].due<=now); }
+/* Word review is strictly WORDS. Phrases live in their own review lane so a
+   "word review" never quizzes a five-word sentence. */
+function dueWords(){ return dueAll().filter(isWord); }
+function duePhrases(){ return dueAll().filter(isPhrase); }
 function vocabStats(){
   const keys=Object.keys(S.vocab); let learning=0, mastered=0;
   keys.forEach(cz=>{ if(S.vocab[cz].box>=4) mastered++; else learning++; });
   return { total:keys.length, learning, mastered };
 }
-/* build a multiple-choice question for a vocab word, with distractors */
+/* Build a multiple-choice question for a vocab item.
+   - Distractors are drawn from the SAME kind (word vs phrase), so a one-word
+     question never sits next to a five-word option that gives itself away.
+   - Options render through showEn(), so capitalisation is not a matching clue.
+   - Safe for words she hasn't enrolled yet (targeted practice generates these). */
 function vocabQuestion(cz){
-  const correct = S.vocab[cz].en || (VOCAB_INDEX[cz] && VOCAB_INDEX[cz].en) || "";
-  const pool = Object.keys(VOCAB_INDEX).filter(w=>w!==cz && VOCAB_INDEX[w].en!==correct);
-  const distractors=[]; const used=new Set([correct]);
+  const v = S.vocab[cz], info = VOCAB_INDEX[cz] || {};
+  const rawEn = (v && v.en) || info.en || "";
+  if(!rawEn) return null;
+  const kind = isPhrase(cz) ? "phrase" : "word";
+  const correct = showEn(cz, rawEn);
+  const used = new Set([norm(correct)]);
+  const pool = Object.keys(VOCAB_INDEX).filter(w => w!==cz && VOCAB_INDEX[w].kind===kind);
+  const distractors=[];
   while(distractors.length<2 && pool.length){
     const w = pool.splice(Math.floor(Math.random()*pool.length),1)[0];
-    if(!used.has(VOCAB_INDEX[w].en)){ distractors.push(VOCAB_INDEX[w].en); used.add(VOCAB_INDEX[w].en); }
+    const d = showEn(w, VOCAB_INDEX[w].en);
+    if(!used.has(norm(d))){ distractors.push(d); used.add(norm(d)); }
   }
+  if(!distractors.length) return null;
   const opts = shuffle([correct, ...distractors]);
-  return { q:`Co znamená „${cz}"?`, opts, a:opts.indexOf(correct), skill:"vocab-daily", _vocab:cz };
+  return { q:`Co znamená „${showCz(cz)}"?`, opts, a:opts.indexOf(correct), skill:"vocab-daily", _vocab:cz };
 }
 function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
@@ -224,7 +262,11 @@ function renderHome(){
   let cards="";
   const due=dueWords();
   if(due.length>=4){
-    cards += `<div class="review srs"><h3>🧠 Slovíčka na opakování · Word review</h3><div class="desc">${due.length} words are due — a quick spaced-repetition round keeps them locked in.</div><button class="btn small" style="background:var(--sage)" onclick="startSrs()">Opakovat (${Math.min(due.length,8)}) · Review</button></div>`;
+    cards += `<div class="review srs"><h3>🧠 Slovíčka na opakování · Word review</h3><div class="desc">${due.length} single words are due — a quick spaced-repetition round keeps them locked in.</div><button class="btn small" style="background:var(--sage)" onclick="startSrs()">Opakovat (${Math.min(due.length,8)}) · Review</button></div>`;
+  }
+  const duePh=duePhrases();
+  if(duePh.length>=4){
+    cards += `<div class="review srs"><h3>🗣️ Fráze na opakování · Phrase review</h3><div class="desc">${duePh.length} phrases and set expressions are due — these are learned as whole units, not word by word.</div><button class="btn small" style="background:var(--sage)" onclick="startPhraseReview()">Opakovat (${Math.min(duePh.length,8)}) · Review</button></div>`;
   }
   if(bossAvailable()){
     const nxt=LEVELS[levelIdx(S.level)+1];
@@ -232,8 +274,11 @@ function renderHome(){
   }
   const weak=weakSkills();
   if(weak.length){
-    cards += `<div class="review"><h3>🎯 Slabá místa · Review</h3><div class="desc">Things to shore up, based on what's been missed. A quick lesson + targeted practice each.</div>${
-      weak.map(k=>`<div class="weakrow"><div class="wn">${SKILLS[k].name}<small>missed ${S.miss[k]}×</small></div><button class="btn small" style="background:var(--gold)" onclick="openLesson('${k}')">Procvičit</button></div>`).join("")
+    cards += `<div class="review"><h3>🎯 Slabá místa · Review</h3><div class="desc">Things to shore up, based on what's been missed. Each one opens a lesson and then a real drill — get 70%+ and it clears off this list.</div>${
+      weak.map(k=>{
+        const cnt=practiceSet(k, PRACTICE_N).length;
+        return `<div class="weakrow"><div class="wn">${SKILLS[k].name}<small>missed ${S.miss[k]}× · ${cnt} cvičení ready</small></div><button class="btn small" style="background:var(--gold)" onclick="openLesson('${k}')">Procvičit</button></div>`;
+      }).join("")
     }</div>`;
   }
   document.getElementById("reviewBox").innerHTML = cards;
@@ -552,37 +597,101 @@ function renderResults({acc,stars,gained,move,prevLevel,topMissed,newBadges,spec
   else mascot("idle","");
 }
 
-/* ===== SKILL LESSON + TARGETED PRACTICE ===== */
+/* ===== SKILL LESSON + TARGETED PRACTICE =====
+   The weak-spot ("Slabá místa") review used to dead-end: it showed an
+   explanation and then, for any skill with no story questions tagged to it,
+   offered nothing to actually DO. Seven of the eighteen skills (translation,
+   prepositions, aspect, future, comparatives, reflexives, relative) were in
+   exactly that state — their exercises live in the Language Lab, which this
+   screen never looked at. practiceSet() now guarantees a real drill for every
+   skill, from three sources in order of preference. */
+const PRACTICE_N = 6;
+
+/* Source 1: every question in the app tagged with this skill — story quizzes
+   AND Language Lab practice banks. */
+function skillPool(skill){
+  const pool=[];
+  STORIES.forEach(s=>s.quiz.forEach(q=>{ if((q.skill||"comprehension")===skill) pool.push(q); }));
+  (window.LESSONS||[]).forEach(l=>(l.practice||[]).forEach(q=>{ if((q.skill||"")===skill) pool.push(q); }));
+  return pool;
+}
+/* Language Lab lessons that actually teach this skill — used to show the full
+   teaching card under the mini-lesson instead of just a one-line blurb. */
+function lessonsForSkill(skill){
+  return (window.LESSONS||[]).filter(l=>(l.practice||[]).some(q=>(q.skill||"")===skill));
+}
+/* Source 2 (vocab-* skills): the words from the stories that carry this skill's
+   questions — so "Food vocabulary" drills food words, not random ones. */
+function skillWords(skill){
+  const out=[], seen=new Set();
+  STORIES.forEach(s=>{
+    if(!s.quiz.some(q=>(q.skill||"comprehension")===skill)) return;
+    buildGlossary(s.text).forEach(([cz])=>{
+      if(isWord(cz) && VOCAB_INDEX[cz] && !seen.has(cz)){ seen.add(cz); out.push(cz); }
+    });
+  });
+  return out;
+}
+/* Build the actual drill. Never returns an empty set for a skill that has any
+   content behind it at all. */
+function practiceSet(skill, n){
+  n = n || PRACTICE_N;
+  const pool = shuffle(skillPool(skill)).slice(0, n);
+  const addWords = list => {
+    for(const w of list){
+      if(pool.length>=n) break;
+      const q = vocabQuestion(w);
+      if(q){ enrollWord(w, 0); pool.push(q); }
+    }
+  };
+  // Only vocabulary skills get topped up with generated word questions — padding a
+  // grammar drill with a random vocab item would take it off-target.
+  if(pool.length<n && skill.indexOf("vocab")===0) addWords(shuffle(skillWords(skill)));
+  if(!pool.length) addWords(shuffle(Object.keys(S.vocab).filter(isWord)));   // last resort: never dead-end
+  return shuffle(pool);
+}
+
 function openLesson(skill){
   practiceSkill=skill;
   document.getElementById("lessonTitle").textContent=SKILLS[skill].name;
   document.getElementById("lessonSub").textContent="Mini-lekce · Mini-lesson";
-  document.getElementById("lessonBody").innerHTML=SKILLS[skill].lesson;
+  let body = SKILLS[skill].lesson;
+  const full = lessonsForSkill(skill);
+  if(full.length){
+    body += full.map(l=>`<div class="fulllesson"><h4>📗 Celá lekce · ${l.title} <small>${l.titleEn} · ${l.level}</small></h4>${l.body}</div>`).join("");
+  }
+  document.getElementById("lessonBody").innerHTML = body;
   show("lesson");
   const f=document.getElementById("footer"); f.classList.remove("hidden");
   const b=document.getElementById("footerBtn");
-  const pool=skillPool(skill);
-  b.textContent=pool.length?`Procvičit (${Math.min(pool.length,5)} otázek) · Practice`:"Domů · Home";
-  b.onclick=pool.length?()=>startPractice(skill):goHome;
+  const pool=practiceSet(skill, PRACTICE_N);
+  if(pool.length){
+    b.textContent=`Procvičit (${pool.length} otázek) · Practice`;
+    b.onclick=()=>startPractice(skill, pool);
+  } else {
+    b.textContent="Domů · Home"; b.onclick=goHome;
+  }
+  document.getElementById("lesson").scrollTop=0;
   mascot("idle","");
 }
-function skillPool(skill){ const pool=[]; STORIES.forEach(s=>s.quiz.forEach(q=>{ if((q.skill||"comprehension")===skill) pool.push(q); })); return pool; }
-function startPractice(skill){
+function startPractice(skill, pool){
   mode="practice"; practiceSkill=skill;
-  let pool=shuffle(skillPool(skill)).slice(0,5);
-  current={ titleCz:"Procvičování", titleEn:SKILLS[skill].name, quiz:pool };
+  const quiz = (pool && pool.length) ? pool : practiceSet(skill, PRACTICE_N);
+  if(!quiz.length){ goHome(); return; }
+  current={ titleCz:"Procvičování", titleEn:SKILLS[skill].name, quiz };
   startQuiz();
 }
 
-/* ===== SRS REVIEW SESSION ===== */
-function startSrs(){
-  mode="srs";
-  const due=shuffle(dueWords()).slice(0,8);
-  const quiz=due.map(vocabQuestion);
+/* ===== SRS REVIEW SESSIONS (words and phrases kept separate) ===== */
+function startVocabSession(keys, titleCz, titleEn){
+  const quiz = shuffle(keys).slice(0,8).map(vocabQuestion).filter(Boolean);
   if(!quiz.length){ goHome(); return; }
-  current={ titleCz:"Opakování slovíček", titleEn:"Word review", quiz };
+  mode="srs";
+  current={ titleCz, titleEn, quiz };
   startQuiz();
 }
+function startSrs(){ startVocabSession(dueWords(), "Opakování slovíček", "Word review"); }
+function startPhraseReview(){ startVocabSession(duePhrases(), "Opakování frází", "Phrase review"); }
 
 /* ===== WORD MATCH (tap-to-match vocab recap) =====
    6 Czech buttons on the left, 6 English on the right (each column independently
@@ -594,13 +703,14 @@ let matchBoards=[], matchBoardIdx=0, matchPairs=[], matchLeft=[], matchRight=[],
 
 function matchEnFor(cz){ return (S.vocab[cz]&&S.vocab[cz].en) || (VOCAB_INDEX[cz]&&VOCAB_INDEX[cz].en) || ""; }
 function recentVocab(limit){
-  // most-recently-learned first; top up from the current level's stories if she's new
-  let keys=Object.keys(S.vocab).filter(cz=>matchEnFor(cz));
+  // WORDS ONLY (phrases have their own review lane), most-recently-learned first;
+  // top up from the current level's stories if she's new
+  let keys=Object.keys(S.vocab).filter(cz=>isWord(cz) && matchEnFor(cz));
   keys.sort((a,b)=>(S.vocab[b].added||0)-(S.vocab[a].added||0) || (S.vocab[a].due-S.vocab[b].due));
   let pool=keys.slice(0,limit);
   if(pool.length<6){
     const seen=new Set(pool);
-    storiesAt(S.level).forEach(s=>buildGlossary(s.text).forEach(([cz])=>{ if(!seen.has(cz)&&VOCAB_INDEX[cz]){ seen.add(cz); pool.push(cz); } }));
+    storiesAt(S.level).forEach(s=>buildGlossary(s.text).forEach(([cz])=>{ if(isWord(cz)&&!seen.has(cz)&&VOCAB_INDEX[cz]){ seen.add(cz); pool.push(cz); } }));
     pool=pool.slice(0,Math.max(6,limit));
   }
   return pool;
@@ -624,7 +734,9 @@ function startMatch(){
 }
 function renderMatchBoard(){
   matchLock=false; selL=null; selR=null; matchedThisBoard=0; matchDirty=new Set();
-  matchPairs=matchBoards[matchBoardIdx].map(cz=>({cz, en:matchEnFor(cz)}));
+  // Display through showCz/showEn so a capital on one side never lines up with a
+  // capital on the other — matching has to be done on meaning, not on shape.
+  matchPairs=matchBoards[matchBoardIdx].map(cz=>({cz, en:showEn(cz, matchEnFor(cz))}));
   matchLeft=shuffle(matchPairs.map(p=>p.cz));
   matchRight=shuffle(matchPairs.map(p=>p.en));
   document.getElementById("match").innerHTML=`
@@ -632,7 +744,7 @@ function renderMatchBoard(){
     <div class="qcount" id="mCount"></div>
     <div class="mtip">Spoj slovo s překladem · Tap a Czech word, then its English match.</div>
     <div class="cols">
-      <div class="mcol cz">${matchLeft.map((cz,i)=>`<button class="mbtn" id="L${i}" onclick="matchTap('L',${i})">${cz}</button>`).join("")}</div>
+      <div class="mcol cz">${matchLeft.map((cz,i)=>`<button class="mbtn" id="L${i}" onclick="matchTap('L',${i})">${showCz(cz)}</button>`).join("")}</div>
       <div class="mcol en">${matchRight.map((en,i)=>`<button class="mbtn" id="R${i}" onclick="matchTap('R',${i})">${en}</button>`).join("")}</div>
     </div>`;
   updateMatchCount();
@@ -653,7 +765,7 @@ function matchTap(side,i){
 function evalMatch(){
   const cz=matchLeft[selL], en=matchRight[selR];
   const lb=document.getElementById("L"+selL), rb=document.getElementById("R"+selR);
-  if(matchEnFor(cz)===en){
+  if(showEn(cz, matchEnFor(cz))===en){
     lb.classList.remove("sel"); rb.classList.remove("sel");
     lb.classList.add("matched"); rb.classList.add("matched");
     const wasDirty=matchDirty.has(cz);

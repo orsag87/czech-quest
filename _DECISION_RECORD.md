@@ -57,3 +57,74 @@ Adaptive Czech-learning PWA for Natasha (post-A2). Static single-page app, no ba
 **Decision:** No backend. Cross-device / data-safety is handled by a manual **Backup/Restore code** (Settings → export/import a UTF-8-safe base64 of `S`). Daily **push reminders were built then removed** at user request; habit-nudging stays in-app (ADR-008) plus an external phone reminder the user sets.
 **Rationale:** User chose "just her phone for now" and later "forget the reminders, as long as the app can save progress." Web push on iOS needs install-to-home-screen + permission + a scheduled sender + a subscription-capture step with no backend — high friction/fragility for a personal app. A backup code gives data safety + device migration with zero infra.
 **Trade-offs:** No automatic cross-device sync (the code is a manual bridge). No branded daily notification (external phone reminder is the fallback). If we ever want real sync + push, both bundle into one small backend — revisit then.
+
+---
+
+## ADR-010 — Word review and phrase review are separate lanes
+**2026-09-03 · owner-reported (Jan: "word overview has sentences in it, needs to be strictly word review")**
+
+**Context.** Every `[cz|en]` gloss went into one SRS pool. 145 of 675 glosses have a
+multi-word Czech side, so "Word review" and "Word match" were quizzing whole clauses.
+
+**Decision.** Split on the **Czech** side only (`isPhrase` = contains whitespace). A
+one-word Czech gloss with a multi-word English gloss stays a word. Words feed Word review
++ Word match; phrases get their own Phrase review card, same Leitner queue and engine.
+Distractors are drawn from the same kind.
+
+**Why the Czech side.** She is learning to recognise Czech. `nádraží` → "train station" is
+a single vocabulary item; `podle mého názoru` is a set expression to be learned whole.
+
+**Consequence.** Phrases keep getting reviewed — nothing is dropped — but the two are
+never mixed in one round. New content adding a multi-word gloss routes itself.
+
+---
+
+## ADR-011 — Capitalisation is display-normalised in match/review, not in stories
+**2026-09-03 · owner-reported (Jan: "the caps always match so it's like cheating")**
+
+**Context.** 87 Czech glosses are capitalised because the word happened to start a
+sentence in its story. 86 of those pair with a capitalised English gloss — a 99%
+correlation. On a match board, capital-to-capital was a free answer.
+
+**Options.** (a) Rewrite the glosses in `content.js`. (b) Lowercase everything on display.
+(c) Normalise on display with a proper-noun guard.
+
+**Decision: (c).** `showCz()` / `showEn()` lowercase the leading capital, sparing a
+`PROPER` set (Vánoce, Ježíšek, Karlův most, …), the English pronoun "I", and acronyms.
+Applied **only** to match tiles and review options.
+
+**Why not (a).** 675 glosses is a large, error-prone edit, and the capitals are correct
+*in the story*. **Why not (b).** "praha" is wrong and teaches the wrong spelling.
+
+**Consequence.** Story text and the tappable glossary still show real capitals, so she
+still learns correct orthography — the shape just stops being a matching clue.
+`evalMatch()` compares displayed-to-displayed, so two glosses that normalise to the same
+English accept either match. **Cost:** the `PROPER` set is hand-built from current content;
+a new proper noun renders lowercased in match/review until it's added.
+
+---
+
+## ADR-012 — Weak-spot review draws from the Language Lab, and never dead-ends
+**2026-09-03 · owner-reported (Jan: "you click to review, it explains, but there are no exercises — the biggest overhaul")**
+
+**Context.** `skillPool(skill)` only read `STORIES[].quiz`. The Language Lab
+(`LESSONS[].practice`, added later) was invisible to it. So `openLesson` showed an
+explanation and then offered "Domů · Home" for **7 of 18 skills** — translation,
+prepositions, aspect, future, comparatives, reflexives, relative — every one of which had
+3–5 real exercises sitting unused in the Language Lab.
+
+**Decision.**
+1. `skillPool` unions story quizzes **and** every Language Lab practice bank.
+2. `practiceSet(skill, n)` is the single builder and is contractually non-empty.
+3. Top-up is **vocab-only**: `vocab-*` skills pad from `skillWords(skill)` (the words from
+   the stories carrying that skill's questions, so Food vocabulary drills food words).
+   Grammar skills run short rather than off-target.
+4. Her own learned words are a last resort **only if the pool would otherwise be empty**.
+5. `openLesson` renders the mini-lesson **plus the full Language Lab teaching card**.
+
+**Rejected on first pass.** Padding every skill to 6. A preposition drill came out
+containing "Co znamená táta?". A short on-target drill beats a padded off-target one.
+
+**Consequence.** A 5-question drill where a level has only 5 tagged items is correct
+behaviour, not a bug. Adding lessons to A1/A2/C1/C2 automatically deepens the review
+section — no separate wiring.
