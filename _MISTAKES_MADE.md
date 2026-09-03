@@ -58,3 +58,28 @@ grammar drill. Caught in browser verification, not by reading the code.
 off-target. Last-resort filler only when the pool would otherwise be empty.
 **Lesson:** A consistent-looking number is not a quality signal. For targeted practice,
 fewer on-target items beats a padded set — and click the thing before believing it.
+
+### 8. Put a write side effect inside a render function
+**Symptom (caught in pre-push QC audit, 2026-09-03):** `renderHome()` grew `S.vocab` from
+0 → 4 → 7 across successive paints. Merely looking at the home screen enrolled new
+vocabulary.
+**Root cause:** I wanted a "6 cvičení ready" count on the weak-spot rows and reached for
+the function that *builds* the drill — which enrols words — instead of one that counts
+them. A generator and a query got conflated.
+**Fix:** `practiceSet()` made pure; enrollment moved to `startPractice()` + `save()`.
+**Lesson:** A function called from a render path must be pure. If you need a count, the
+counter must not be the builder. And the tell was there in the name — `practiceSet` *sets*
+something up; that's not a thing to call while painting a screen.
+
+### 9. Split one queue into two and duplicated the threshold instead of moving it
+**Symptom:** The single SRS pool surfaced a review card at `due >= 4`. After splitting into
+words and phrases I gave each lane its own `>= 4` gate — so 3 words + 3 phrases (6 due)
+showed **no review card at all**. 6 such combinations between 4 and 12 due.
+**Root cause:** Copied the threshold onto both halves rather than asking what the threshold
+was *for*. It gated "is there enough to be worth reviewing" — a property of the total, not
+of either lane.
+**Lesson:** When splitting one thing into two, every constant attached to the original has
+to be re-derived, not duplicated. Ask what the number was protecting; if it was protecting
+a total, it stays on the total. This class of bug is invisible in normal testing because
+seeded/large states sail past both gates — it only bites the low-count states real users
+actually live in.

@@ -260,13 +260,18 @@ function renderHome(){
 
   // dynamic cards: SRS review, weak spots, boss
   let cards="";
-  const due=dueWords();
-  if(due.length>=4){
-    cards += `<div class="review srs"><h3>🧠 Slovíčka na opakování · Word review</h3><div class="desc">${due.length} single words are due — a quick spaced-repetition round keeps them locked in.</div><button class="btn small" style="background:var(--sage)" onclick="startSrs()">Opakovat (${Math.min(due.length,8)}) · Review</button></div>`;
-  }
-  const duePh=duePhrases();
-  if(duePh.length>=4){
-    cards += `<div class="review srs"><h3>🗣️ Fráze na opakování · Phrase review</h3><div class="desc">${duePh.length} phrases and set expressions are due — these are learned as whole units, not word by word.</div><button class="btn small" style="background:var(--sage)" onclick="startPhraseReview()">Opakovat (${Math.min(duePh.length,8)}) · Review</button></div>`;
+  // Gate on the COMBINED due count, then show each lane that has anything in it.
+  // Gating each lane at 4 independently would hide BOTH cards for splits like
+  // 3 words + 3 phrases — 6 items due and no way to review any of them, which is
+  // a regression on the single-pool behaviour this replaced.
+  const due=dueWords(), duePh=duePhrases();
+  if(due.length + duePh.length >= 4){
+    if(due.length){
+      cards += `<div class="review srs"><h3>🧠 Slovíčka na opakování · Word review</h3><div class="desc">${due.length} single word${due.length>1?"s are":" is"} due — a quick spaced-repetition round keeps them locked in.</div><button class="btn small" style="background:var(--sage)" onclick="startSrs()">Opakovat (${Math.min(due.length,8)}) · Review</button></div>`;
+    }
+    if(duePh.length){
+      cards += `<div class="review srs"><h3>🗣️ Fráze na opakování · Phrase review</h3><div class="desc">${duePh.length} phrase${duePh.length>1?"s and set expressions are":" is"} due — these are learned as whole units, not word by word.</div><button class="btn small" style="background:var(--sage)" onclick="startPhraseReview()">Opakovat (${Math.min(duePh.length,8)}) · Review</button></div>`;
+    }
   }
   if(bossAvailable()){
     const nxt=LEVELS[levelIdx(S.level)+1];
@@ -276,7 +281,7 @@ function renderHome(){
   if(weak.length){
     cards += `<div class="review"><h3>🎯 Slabá místa · Review</h3><div class="desc">Things to shore up, based on what's been missed. Each one opens a lesson and then a real drill — get 70%+ and it clears off this list.</div>${
       weak.map(k=>{
-        const cnt=practiceSet(k, PRACTICE_N).length;
+        const cnt=practiceSet(k, PRACTICE_N).length;   // pure — enrollment happens in startPractice
         return `<div class="weakrow"><div class="wn">${SKILLS[k].name}<small>missed ${S.miss[k]}× · ${cnt} cvičení ready</small></div><button class="btn small" style="background:var(--gold)" onclick="openLesson('${k}')">Procvičit</button></div>`;
       }).join("")
     }</div>`;
@@ -637,11 +642,14 @@ function skillWords(skill){
 function practiceSet(skill, n){
   n = n || PRACTICE_N;
   const pool = shuffle(skillPool(skill)).slice(0, n);
+  // PURE: generates questions only. Enrollment is a side effect and must not
+  // happen here — renderHome() calls this just to show a count, and enrolling
+  // there would grow her vocabulary every time the home screen painted.
   const addWords = list => {
     for(const w of list){
       if(pool.length>=n) break;
       const q = vocabQuestion(w);
-      if(q){ enrollWord(w, 0); pool.push(q); }
+      if(q) pool.push(q);
     }
   };
   // Only vocabulary skills get topped up with generated word questions — padding a
@@ -678,6 +686,10 @@ function startPractice(skill, pool){
   mode="practice"; practiceSkill=skill;
   const quiz = (pool && pool.length) ? pool : practiceSet(skill, PRACTICE_N);
   if(!quiz.length){ goHome(); return; }
+  // Enrol any generated word she hasn't met yet, at box 1 — same as reading a
+  // story does. Box 0 would make it due immediately and flood her word review.
+  quiz.forEach(q=>{ if(q._vocab) enrollWord(q._vocab, 1); });
+  save();
   current={ titleCz:"Procvičování", titleEn:SKILLS[skill].name, quiz };
   startQuiz();
 }

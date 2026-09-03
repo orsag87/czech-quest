@@ -95,3 +95,69 @@ Shipped as `czech-quest-v14`.
   review and word match specifically, so it was left alone. Same one-line fix if wanted.
 - The `PROPER` noun set is hand-built from the current 675 glosses. New content with a
   proper noun will render lowercased in match/review until it's added to the set.
+
+---
+
+# QC AUDIT (pre-push) — 3 self-inflicted bugs caught and fixed
+
+Run before pushing to the live app. The audit hunted for **non-survivors**: not "do the
+three fixes work" (they did) but "what did the three fixes break that I never looked at".
+All three findings were regressions **I introduced this session**, none visible in my
+original verification pass.
+
+### Bug A — `renderHome()` silently grew her vocabulary (severity: high)
+To show "6 cvičení ready" on each weak-spot row, `renderHome()` called `practiceSet()` —
+which called `enrollWord()`. **A render function with a write side effect.**
+
+Measured: vocab 0 → 4 after one `renderHome()`, → 7 after two. It grew on *every* paint of
+the home screen. She'd accumulate phantom "learned" words just by navigating, inflating the
+mastery strip and flooding word review — and because `renderHome` never calls `save()`, it
+persisted only when some later action happened to save, so the corruption was
+non-deterministic.
+
+**Fix:** `practiceSet()` is now pure. Enrollment moved into `startPractice()`, where it's a
+deliberate act on a drill the user actually started, followed by `save()`.
+
+### Bug B — generated practice words were due immediately (severity: medium)
+I enrolled at `box 0`, and `LEITNER_DAYS[0] === 0` → `due = Date.now()`. Measured
+`dueInMs: -1`. Every generated word landed in the review queue instantly. Reading a story
+uses `enrollWord(cz, 1)` — I'd diverged from the established path for no reason.
+**Fix:** enrol at box 1, matching the reading path.
+
+### Bug C — splitting one queue into two hid BOTH review cards (severity: high)
+The old single pool showed a review card at `due >= 4`. I gave each new lane its own
+`>= 4` gate — so **3 words + 3 phrases = 6 items due and no card at all.** Enumerated
+every split from 4–12 due: **6 combinations where she'd get no review whatsoever**, a
+straight regression on behaviour that worked before I touched it.
+
+**Fix:** gate on the **combined** due count, then render each lane that has anything in it.
+Restores the old semantics exactly. Re-tested every split 4–12: **0 gaps.**
+
+### Also checked, no issue found
+- **Proper-noun blind spot** — scanned every gloss for an English side starting with a real
+  proper noun whose Czech side isn't in `PROPER` (would render "prague"): **0 found**. The
+  hand-built set covers current content. (Still logged in `_PIPELINE_FIXES.md` — it's a
+  content-growth hazard, not a present bug.)
+
+### Full regression sweep after the fixes (all green)
+| | |
+|---|---|
+| Word review words-only / phrase lane separate / match words-only | ✅ |
+| Cap-pairs across 1800 match tiles · 75 review options | ✅ 0 · 0 |
+| Dead-end skills · off-target grammar questions | ✅ 0 · 0 |
+| `renderHome()` pure across 3 renders | ✅ vocab stays 0 |
+| Generated words enrol at box 1, none immediately due | ✅ |
+| No 4–12 due split hides both cards | ✅ 0 gaps |
+| Boss: available, 8 valid questions | ✅ |
+| Placement: 8 valid questions | ✅ |
+| Streak: first activity, freeze consumed on 3-day gap | ✅ froze, 5→6, freezes 2→0 |
+| Backup codec round-trip + diacritic keys survive | ✅ |
+| Story reading still enrols phrases **and** words | ✅ |
+| Language Lab B1/B2 intact, lesson opens | ✅ 5/5 |
+| Story text + gloss popups keep real capitals | ✅ |
+| Fresh-user boot → placement welcome | ✅ |
+| Real click-through: weak spot → lesson → 5 on-target Qs → results → weak spot cleared | ✅ |
+| Console errors | ✅ none |
+
+**Note:** the prepositions drill now correctly reports **5** exercises, not 6 — that's the
+padding fix, not a shortfall.
