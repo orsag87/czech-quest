@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<!-- No manifest on purpose: "Add to Home Screen" then saves THIS page, not the app. -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Voice test">
+<meta name="theme-color" content="#131F24">
+<meta name="robots" content="noindex">
+<title>Voice test</title>
+<style>
+  :root{color-scheme:dark}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#131F24;color:#EAF1F4;font:16px/1.5 -apple-system,system-ui,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto}
+  h1{font-size:24px;margin-bottom:8px}
+  h2{font-size:18px;margin-bottom:8px}
+  section{background:#1F2C33;border:1px solid #37464F;border-radius:16px;padding:16px;margin-top:16px}
+  p{margin-bottom:10px}
+  .note{color:#B3C2CA;font-size:14px}
+  .cz{font-size:21px;font-weight:700;margin:6px 0 12px}
+  button{display:block;width:100%;min-height:56px;margin-top:10px;border:0;border-radius:14px;background:#1CB0F6;color:#08151C;font:700 17px -apple-system,system-ui,sans-serif;cursor:pointer}
+  button.alt{background:#37464F;color:#EAF1F4}
+  button.sel{outline:3px solid #FFC800}
+  button:disabled{opacity:.45;cursor:default}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .out{white-space:pre-wrap;word-break:break-word;background:#131F24;border-radius:10px;padding:10px;margin-top:12px;font-size:14px}
+  .out:empty{display:none}
+  audio{width:100%;margin-top:12px}
+  textarea{width:100%;height:260px;margin-top:12px;background:#131F24;color:#EAF1F4;border:1px solid #37464F;border-radius:10px;padding:10px;font:12px/1.45 ui-monospace,Menlo,monospace}
+</style>
+</head>
+<body>
+<h1>Czech voice test</h1>
+<p>Checks whether Czech speech works on this phone. To test it the way the app runs: open this page in Safari, tap Share, then "Add to Home Screen", and open it from that new icon.</p>
+<p class="note">Your recordings stay on this phone. This page does not upload anything. The browser's own speech recognition (step 4) may send your audio to the phone maker's service.</p>
+
+<section>
+  <h2>1. This phone</h2>
+  <div class="out" id="envOut"></div>
+</section>
+
+<section>
+  <h2>2. Listen</h2>
+  <div class="cz" lang="cs">Dobrý den, dala bych si kávu s mlékem.</div>
+  <button id="speakBtn">Speak the Czech sentence</button>
+  <div class="out" id="speakOut"></div>
+  <p style="margin-top:12px">Did you hear it in a Czech voice?</p>
+  <div class="pair"><button class="alt" data-ask="heard" data-v="yes">Yes</button><button class="alt" data-ask="heard" data-v="no">No</button></div>
+</section>
+
+<section>
+  <h2>3. Record and play back</h2>
+  <p>Say anything. It stops by itself after 5 seconds.</p>
+  <button id="recBtn">Record</button>
+  <button id="stopBtn" class="alt" disabled>Stop</button>
+  <audio id="player" controls playsinline hidden></audio>
+  <div class="out" id="recOut"></div>
+  <p style="margin-top:12px">Press play. Could you hear yourself?</p>
+  <div class="pair"><button class="alt" data-ask="playback" data-v="yes">Yes</button><button class="alt" data-ask="playback" data-v="no">No</button></div>
+</section>
+
+<section>
+  <h2>4. Recognise Czech</h2>
+  <p>Tap the button, then read this aloud:</p>
+  <div class="cz" lang="cs" id="expected">Dnes je hezké počasí.</div>
+  <button id="listenBtn">Start listening</button>
+  <div class="out" id="srOut"></div>
+</section>
+
+<section>
+  <h2>5. Send the result</h2>
+  <button id="copyBtn">Copy the summary</button>
+  <div class="out" id="copyOut"></div>
+  <textarea id="summary" readonly></textarea>
+</section>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var hasTTS = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+  var hasMic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  var hasRec = "MediaRecorder" in window;
+  var standalone = navigator.standalone === true || !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  var result = { speak:"not run", heard:"not answered", record:"not run", playback:"not answered", recognise:"not run" };
+
+  function yn(v){ return v ? "yes" : "no"; }
+  function errName(e){ return e ? (e.name || e.error || String(e)) + (e.message ? " - " + e.message : "") : "unknown"; }
+  function csVoices(){
+    if(!hasTTS) return [];
+    return speechSynthesis.getVoices().filter(function(v){ return /^cs([-_]|$)/i.test(v.lang || ""); });
+  }
+  function voiceList(){
+    var v = csVoices();
+    return v.length ? v.map(function(x){ return x.name + " (" + x.lang + (x.localService ? ", on device" : ", online") + ")"; }).join("; ") : "none found";
+  }
+  function envText(){
+    return [
+      "Opened as: " + (standalone ? "Home Screen app (standalone)" : "browser tab"),
+      "Secure page: " + yn(window.isSecureContext),
+      "Speech output: " + yn(hasTTS),
+      "Czech voices: " + voiceList(),
+      "Microphone access: " + yn(hasMic),
+      "Recorder (MediaRecorder): " + yn(hasRec),
+      "Speech recognition: " + (SR ? (window.SpeechRecognition ? "yes" : "yes (webkit)") : "no"),
+      "User agent: " + navigator.userAgent
+    ].join("\n");
+  }
+  function refresh(){
+    $("envOut").textContent = envText();
+    $("summary").value = [
+      "CZECH VOICE TEST " + new Date().toISOString(),
+      envText(),
+      "",
+      "Speak: " + result.speak,
+      "Heard it: " + result.heard,
+      "Record: " + result.record,
+      "Heard playback: " + result.playback,
+      "Recognise: " + result.recognise
+    ].join("\n");
+  }
+  function show(id, key, text){ result[key] = text; $(id).textContent = text; refresh(); }
+
+  /* 2. speak */
+  var speakTimer = null, utterance = null;
+  if(hasTTS){
+    speechSynthesis.getVoices();
+    if(speechSynthesis.addEventListener) speechSynthesis.addEventListener("voiceschanged", refresh);
+    setTimeout(refresh, 500); setTimeout(refresh, 2000);
+  }
+  $("speakBtn").onclick = function(){
+    if(!hasTTS){ show("speakOut", "speak", "Not supported: no speech output here."); return; }
+    clearTimeout(speakTimer);
+    speechSynthesis.cancel();
+    var u = utterance = new SpeechSynthesisUtterance("Dobrý den, dala bych si kávu s mlékem.");
+    var v = csVoices()[0];
+    u.lang = "cs-CZ"; u.rate = 0.9; if(v) u.voice = v;
+    var label = v ? "voice " + v.name : "no Czech voice found, using the default";
+    var started = false;
+    u.onstart = function(){ if(u !== utterance) return; started = true; clearTimeout(speakTimer); show("speakOut", "speak", "Speaking, " + label); };
+    u.onend = function(){ if(u !== utterance) return; clearTimeout(speakTimer); show("speakOut", "speak", (started ? "Finished" : "Ended without starting") + ", " + label); };
+    u.onerror = function(e){ if(u !== utterance) return; clearTimeout(speakTimer); show("speakOut", "speak", "Error: " + (e.error || "unknown") + ", " + label); };
+    show("speakOut", "speak", "Asked to speak, " + label);
+    speechSynthesis.speak(u);
+    speakTimer = setTimeout(function(){ if(!started) show("speakOut", "speak", "Nothing started after 6 seconds, " + label); }, 6000);
+  };
+
+  /* 3. record */
+  var recorder = null, stream = null, stopTimer = null, audioUrl = null;
+  function releaseMic(){ if(stream) stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+  function recIdle(){ clearTimeout(stopTimer); $("recBtn").disabled = false; $("stopBtn").disabled = true; $("listenBtn").disabled = false; recorder = null; }
+  function stopRecording(){ clearTimeout(stopTimer); if(recorder && recorder.state !== "inactive") recorder.stop(); else { releaseMic(); recIdle(); } }
+  function pickType(){
+    var types = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+    if(!MediaRecorder.isTypeSupported) return "";
+    for(var i = 0; i < types.length; i++) if(MediaRecorder.isTypeSupported(types[i])) return types[i];
+    return "";
+  }
+  $("stopBtn").onclick = stopRecording;
+  $("recBtn").onclick = function(){
+    if(!hasMic || !hasRec){ show("recOut", "record", "Not supported: " + (!hasMic ? "no microphone access" : "no MediaRecorder") + " here."); return; }
+    if(hasTTS) speechSynthesis.cancel();
+    $("recBtn").disabled = true; $("listenBtn").disabled = true; $("player").hidden = true;
+    show("recOut", "record", "Waiting for the microphone. Tap Allow if asked.");
+    var gaveUp = false;
+    var wait = setTimeout(function(){ gaveUp = true; recIdle(); show("recOut", "record", "No answer from the microphone after 20 seconds."); }, 20000);
+    navigator.mediaDevices.getUserMedia({ audio:true }).then(function(s){
+      clearTimeout(wait);
+      if(gaveUp){ s.getTracks().forEach(function(t){ t.stop(); }); return; }
+      stream = s;
+      var type = pickType(), chunks = [];
+      recorder = type ? new MediaRecorder(s, { mimeType:type }) : new MediaRecorder(s);
+      recorder.ondataavailable = function(e){ if(e.data && e.data.size) chunks.push(e.data); };
+      recorder.onerror = function(e){ releaseMic(); recIdle(); show("recOut", "record", "Recorder error: " + errName(e.error || e)); };
+      recorder.onstop = function(){
+        var used = (recorder && recorder.mimeType) || type || (chunks[0] && chunks[0].type) || "unknown type";
+        releaseMic(); recIdle();
+        var blob = new Blob(chunks, { type:used === "unknown type" ? "" : used });
+        if(!blob.size){ show("recOut", "record", "The recording is empty (" + used + ")."); return; }
+        if(audioUrl) URL.revokeObjectURL(audioUrl);
+        audioUrl = URL.createObjectURL(blob);
+        $("player").src = audioUrl; $("player").hidden = false;
+        show("recOut", "record", "Recorded " + Math.round(blob.size / 1024) + " KB, " + used + ". Microphone switched off.");
+      };
+      recorder.start();
+      $("stopBtn").disabled = false;
+      show("recOut", "record", "Recording... speak now (" + (type || "default type") + ")");
+      stopTimer = setTimeout(stopRecording, 5000);
+    }).catch(function(e){
+      clearTimeout(wait);
+      if(gaveUp) return;
+      releaseMic(); recIdle();
+      show("recOut", "record", "Failed: " + errName(e));
+    });
+  };
+  $("player").onerror = function(){ show("recOut", "record", "Recorded, but this phone could not play it back."); };
+
+  /* 4. recognise */
+  $("listenBtn").onclick = function(){
+    var expected = $("expected").textContent;
+    if(!SR){ show("srOut", "recognise", "Not supported: this browser has no speech recognition."); return; }
+    if(hasTTS) speechSynthesis.cancel();
+    var rec, heard = "", confidence = null, error = "", done = false, timer = null, hardTimer = null, events = [];
+    function finish(){
+      if(done) return; done = true;
+      clearTimeout(timer); clearTimeout(hardTimer);
+      $("listenBtn").disabled = false; $("recBtn").disabled = false;
+      show("srOut", "recognise", [
+        "Expected: " + expected,
+        "Heard: " + (heard || "nothing"),
+        "Confidence: " + (confidence === null ? "not given" : confidence.toFixed(2)),
+        "Error: " + (error || "none"),
+        "Events: " + (events.join(", ") || "none")
+      ].join("\n"));
+    }
+    $("listenBtn").disabled = true; $("recBtn").disabled = true;
+    try{
+      rec = new SR();
+      rec.lang = "cs-CZ"; rec.interimResults = true; rec.maxAlternatives = 1; rec.continuous = false;
+      ["start", "audiostart", "speechstart", "speechend", "audioend"].forEach(function(n){ rec["on" + n] = function(){ events.push(n); }; });
+      rec.onresult = function(e){
+        var text = "", conf = null;
+        for(var i = 0; i < e.results.length; i++){
+          var alt = e.results[i][0];
+          text += alt.transcript;
+          if(e.results[i].isFinal && typeof alt.confidence === "number") conf = alt.confidence;
+        }
+        heard = text.trim(); confidence = conf;
+      };
+      rec.onnomatch = function(){ events.push("nomatch"); };
+      rec.onerror = function(e){ if(!error) error = e.error || errName(e); };
+      rec.onend = finish;
+      show("srOut", "recognise", "Listening... read the sentence now.");
+      rec.start();
+      /* two timeouts so it can never hang: ask it to stop, then give up */
+      timer = setTimeout(function(){
+        if(!heard && !error) error = "timeout (10 seconds)";
+        try{ rec.stop(); }catch(e){}
+        hardTimer = setTimeout(function(){ try{ rec.abort(); }catch(e){} finish(); }, 3000);
+      }, 10000);
+    }catch(e){ error = errName(e); finish(); }
+  };
+
+  /* yes / no answers */
+  Array.prototype.forEach.call(document.querySelectorAll("[data-ask]"), function(b){
+    b.onclick = function(){
+      result[b.dataset.ask] = b.dataset.v;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-ask="' + b.dataset.ask + '"]'), function(x){ x.classList.toggle("sel", x === b); });
+      refresh();
+    };
+  });
+
+  /* 5. copy */
+  $("copyBtn").onclick = function(){
+    refresh();
+    var box = $("summary");
+    function manual(){
+      box.focus(); box.select(); box.setSelectionRange(0, box.value.length);
+      var ok = false; try{ ok = document.execCommand("copy"); }catch(e){}
+      $("copyOut").textContent = ok ? "Copied. Paste it into a message." : "Could not copy. The text is selected: copy it by hand.";
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(box.value).then(function(){ $("copyOut").textContent = "Copied. Paste it into a message."; }, manual);
+    } else manual();
+  };
+
+  refresh();
+})();
+</script>
+</body>
+</html>
