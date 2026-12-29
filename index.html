@@ -7,13 +7,13 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Natasha · Čeština">
-<meta name="theme-color" content="#FAF8F3">
+<meta name="theme-color" content="#131F24">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <title>Natasha's Czech Quest</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root{
     --paper:#FAF8F3;--card:#FFFFFF;--ink:#20201E;--ink-soft:#6B6B64;--line:#EAE7DD;
@@ -229,9 +229,225 @@
   @keyframes bounce{0%,100%{transform:translateY(0)}30%{transform:translateY(-12px)}60%{transform:translateY(-4px)}}
   @keyframes slideup{from{transform:translateY(40px)}to{transform:translateY(0)}}
   @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+  /* =====================================================================
+     v3 SKIN — bright, chunky, game-like (Duolingo-inspired).
+     Everything below overrides the base styles above; delete this block
+     to get the old look back.
+     ===================================================================== */
+  :root{
+    --paper:#131F24;--card:#1F2C33;--ink:#EAF1F4;--ink-soft:#97A8B1;--line:#37464F;
+    --sage:#1CB0F6;--sage-tint:#12303F;
+    --gold:#FFC800;--gold-tint:#3A3210;
+    --red:#FF4B4B;--red-tint:#3F1D20;--green:#58CC02;--green-tint:#1F3A10;
+    --blue:#1CB0F6;--orange:#FF9600;--purple:#CE82FF;
+    --lvl:#1CB0F6;--lvl-tint:#DDF4FF;--lvl-dark:#1689C0;--on-lvl:#FFFFFF;
+    --shadow:rgba(0,0,0,.2);
+  }
+  body{background:#fff;font-family:'Nunito','Inter',sans-serif;font-weight:600;color:var(--ink)}
+  .scroll{padding-bottom:150px}
+  body.fb .scroll{padding-bottom:210px}
+
+  /* HUD */
+  .hud{background:#fff;border-bottom:2px solid var(--line);gap:12px}
+  .pill{font-family:'Nunito',sans-serif;font-weight:900;font-size:15px;letter-spacing:.5px;color:var(--on-lvl);border-radius:14px;padding:7px 14px;box-shadow:0 3px 0 var(--lvl-dark)}
+  .pill:active{transform:translateY(3px);box-shadow:none}
+  .stat{font-family:'Nunito',sans-serif;font-weight:900;font-size:17px;gap:5px}
+  .stat small{font-family:'Nunito',sans-serif;font-weight:700;font-size:11px;color:var(--ink-soft)}
+  #hudStreak{color:var(--orange)}
+  #hudXp{color:#E5A800 !important}
+  .ring-bg{stroke:#E5E5E5;stroke-width:4}
+  .ring-fg{stroke:var(--green);stroke-width:4}
+  .ring-t{font-family:'Nunito',sans-serif;font-weight:900;fill:var(--ink-soft)}
+
+  .welcome .hi{font-family:'Nunito',sans-serif;font-weight:900;font-size:28px}
+  .welcome .sub{font-weight:700}
+  .sechead{font-family:'Nunito',sans-serif;font-weight:900;font-size:13px;letter-spacing:1.2px;color:#AFAFAF}
+
+  /* level hero card */
+  .lvlcard{background:var(--lvl);color:var(--on-lvl);border-radius:22px;padding:18px 20px;box-shadow:0 5px 0 var(--lvl-dark);margin-bottom:20px}
+  .lvlcard .row{flex-direction:column;align-items:flex-start;gap:2px;margin-bottom:12px}
+  .lvlcard h2{font-size:19px;font-weight:900}
+  .lvlcard .goal,.lvlcard .hint{color:inherit;opacity:.9;font-weight:700}
+  .dot{height:12px;background:rgba(0,0,0,.18)}
+  .dot.on{background:var(--on-lvl)}
+  .vstrip{font-weight:700}
+  .vstrip span{color:var(--blue);font-weight:900}
+
+  /* cards on the home screen */
+  .review{background:#fff;border:2px solid var(--line);border-bottom-width:5px;border-radius:20px;padding:16px 18px}
+  .review.srs{border-color:var(--blue)}
+  .review.practice{border-color:var(--lvl)}
+  .review h3{font-size:16px;font-weight:900}
+  .review .desc{font-weight:600}
+  .review.boss{background:linear-gradient(135deg,#8549BA,#CE82FF);border:none;border-bottom:5px solid #6B3A99;color:#fff}
+  .bossbtn{background:var(--gold) !important;color:#3C3C3C !important}
+  .weakrow{border-top:2px solid var(--line)}
+  .weakrow .wn{font-weight:800}
+  .badge{border:2px solid var(--line);border-radius:14px}
+  .badge span{font-family:'Nunito',sans-serif;font-weight:800}
+  .nb{border:2px solid var(--gold);border-radius:16px}
+  .nb span{font-weight:800}
+
+  /* story / lesson list cards */
+  .story-card{border:2px solid var(--line);border-bottom-width:5px;border-radius:20px;padding:14px 16px;transition:transform .08s,border-bottom-width .08s}
+  .story-card:active{transform:translateY(3px);border-bottom-width:2px;margin-bottom:15px}
+  .story-num{width:50px;height:50px;border-radius:50%;background:var(--lvl);color:var(--on-lvl);font-family:'Nunito',sans-serif;font-weight:900;font-size:20px;box-shadow:0 4px 0 var(--lvl-dark)}
+  .story-card.done .story-num{background:var(--green);color:#fff;box-shadow:0 4px 0 #58A700}
+  .story-meta .t{font-family:'Nunito',sans-serif;font-weight:900;font-size:18px}
+  .story-meta .e{font-weight:600}
+  .stars{font-size:15px}
+  .stars .off{color:#E5E5E5}
+
+  /* buttons — the chunky "press down" 3D look */
+  .btn{font-family:'Nunito',sans-serif;font-weight:900;font-size:16px;text-transform:uppercase;letter-spacing:.8px;border-radius:16px;padding:15px 16px;background:var(--lvl);color:var(--on-lvl);box-shadow:0 5px 0 var(--lvl-dark);transition:transform .06s,box-shadow .06s,background .3s}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--lvl-dark)}
+  .btn:disabled{background:#E5E5E5;color:#AFAFAF;box-shadow:0 5px 0 #CECECE;opacity:1}
+  .btn.ghost{background:#fff;color:var(--blue);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+  .btn.small{font-size:13px;font-weight:900;padding:10px 16px;border-radius:14px;box-shadow:0 4px 0 var(--shadow)}
+  .btn.small:active{box-shadow:0 1px 0 var(--shadow)}
+  .btn.small[style*="--gold"]{color:#3C3C3C}
+  .btn.small:not([style]):not(.ghost){color:var(--on-lvl)}
+  .btn.ghost.small{color:var(--blue)}
+
+  /* reading */
+  .back{font-family:'Nunito',sans-serif;font-weight:800}
+  h1.story-title{font-family:'Nunito',sans-serif;font-weight:900;font-size:28px}
+  .story-sub{font-weight:600}
+  .gloss{border-bottom:3px dotted var(--blue)}
+  .gloss.active{background:var(--sage-tint);border-radius:4px}
+  .gloss .pop{font-family:'Nunito',sans-serif;font-weight:800;border-radius:12px;padding:7px 12px}
+  .glossbox{border:2px solid var(--line);border-radius:18px}
+  .glossbox .gi{border-bottom:2px solid var(--line)}
+  .glossbox .gi .cz{font-family:'Nunito',sans-serif;font-weight:800}
+  .glabel{font-family:'Nunito',sans-serif;font-weight:900;color:var(--blue)}
+  .pbtn{border:2px solid var(--line);border-bottom-width:4px}
+  .pbtn.play{background:var(--lvl);color:var(--on-lvl);border:none;box-shadow:0 4px 0 var(--lvl-dark)}
+  .wtok.speaking{background:var(--gold-tint)}
+
+  /* quiz */
+  .qprogress{gap:5px;margin-bottom:24px}
+  .qbar{height:14px;border-radius:99px;background:#E5E5E5}
+  .qbar.on{background:var(--green);box-shadow:inset 0 3px 0 rgba(255,255,255,.35)}
+  .qcount{font-family:'Nunito',sans-serif;font-weight:900;color:#AFAFAF;letter-spacing:1.2px}
+  .qtext{font-family:'Nunito',sans-serif;font-weight:900;font-size:24px;line-height:1.25}
+  .opt{font-family:'Nunito',sans-serif;font-weight:800;font-size:17px;border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;padding:15px 18px;transition:transform .06s,border-bottom-width .06s,background .15s}
+  .opt:active:not(:disabled){transform:translateY(3px);border-bottom-width:2px;margin-bottom:14px}
+  .opt:hover:not(:disabled){background:#F7F7F7}
+  .opt.correct{background:var(--green-tint);border-color:var(--green);color:#58A700}
+  .opt.wrong{background:var(--red-tint);border-color:var(--red);color:#EA2B2B}
+  .fill{font-family:'Nunito',sans-serif;font-weight:700;border:2px solid var(--line);border-bottom-width:5px;border-radius:18px}
+  .fill:focus{border-color:var(--blue)}
+  .qfeedback{display:none}
+  .explain-box{background:var(--gold-tint);border:2px solid var(--gold);border-radius:18px;color:#7A5B00;font-weight:700}
+
+  /* the feedback banner that slides up after each answer */
+  .footer{background:#fff;border-top:2px solid var(--line);padding:14px 18px calc(18px + env(safe-area-inset-bottom));transition:background .2s,border-color .2s}
+  .footer .fmsg{display:none}
+  .footer.fb-ok,.footer.fb-no{animation:slideup .22s ease}
+  .footer.fb-ok{background:var(--green-tint);border-top-color:var(--green)}
+  .footer.fb-no{background:var(--red-tint);border-top-color:var(--red)}
+  .footer.fb-ok .fmsg,.footer.fb-no .fmsg{display:block;font-weight:900;font-size:21px;margin-bottom:12px;line-height:1.2}
+  .footer.fb-ok .fmsg{color:#58A700}
+  .footer.fb-no .fmsg{color:#EA2B2B}
+  .footer.fb-no .fmsg small{display:block;font-size:14px;font-weight:700;margin-top:3px;color:#EA2B2B}
+  .footer.fb-ok #footerBtn{background:var(--green);color:#fff;box-shadow:0 5px 0 #58A700}
+  .footer.fb-no #footerBtn{background:var(--red);color:#fff;box-shadow:0 5px 0 #EA2B2B}
+  .footer.fb-ok #footerBtn:active{box-shadow:0 1px 0 #58A700}
+  .footer.fb-no #footerBtn:active{box-shadow:0 1px 0 #EA2B2B}
+
+  /* results */
+  .result .ring{width:auto;height:auto;font-size:76px;margin-bottom:6px}
+  .result h1{font-family:'Nunito',sans-serif;font-weight:900;font-size:44px}
+  .result .bigstars{font-size:46px}
+  .result .bigstars .off{color:#E5E5E5}
+  .result p{font-weight:700;color:var(--ink-soft);font-size:16px}
+  .reward{border:2px solid var(--line);border-bottom-width:5px;border-radius:18px;min-width:104px;padding:12px 20px}
+  .reward .v{font-family:'Nunito',sans-serif;font-weight:900;font-size:24px}
+  .reward .l{font-weight:800;color:#AFAFAF}
+  .banner{border-radius:18px;font-weight:800}
+  .banner.up{background:var(--green-tint);color:#58A700;border:2px solid var(--green)}
+  .banner.down{background:var(--gold-tint);color:#7A5B00;border:2px solid var(--gold)}
+  .lessoncall{border:2px solid var(--gold);border-bottom-width:5px;border-radius:18px}
+  .unlock{background:var(--sage-tint);border:2px solid var(--blue);color:#1899D6;border-radius:18px;padding:12px 14px;font-weight:800;margin-bottom:16px;font-size:14px}
+
+  .lessonwrap h1,.welcomebig h1,.sheet h3{font-family:'Nunito',sans-serif;font-weight:900}
+  .lessonbody{border:2px solid var(--line);border-bottom-width:5px;border-radius:20px}
+  .welcomebig .mole-hi{font-size:84px}
+
+  /* word match */
+  .mbtn{font-family:'Nunito',sans-serif;font-weight:800;border:2px solid var(--line);border-bottom-width:5px;border-radius:16px;min-height:60px}
+  .mcol.en .mbtn{font-family:'Nunito',sans-serif;font-size:15px;color:var(--ink)}
+  .mbtn:active{transform:translateY(3px);border-bottom-width:2px}
+  .mbtn.sel{border-color:var(--blue);background:var(--sage-tint);color:#1899D6}
+  .mbtn.matched{background:var(--green-tint);border-color:var(--green);color:#58A700;opacity:.55}
+  .mbtn.bad{background:var(--red-tint);border-color:var(--red);color:#EA2B2B}
+
+  /* settings sheet */
+  .sheet{border-radius:26px 26px 0 0}
+  .lvlbtn{font-family:'Nunito',sans-serif;font-weight:900;border:2px solid var(--line);border-bottom-width:5px;border-radius:14px}
+  .lvlbtn.sel{background:var(--blue);border-color:var(--lvl-dark);color:#fff}
+  .reminderbox{border-top:2px solid var(--line)}
+  .suitrow{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 16px}
+  .suitbtn{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:62px;padding:8px 6px;border:2px solid var(--line);border-bottom-width:5px;border-radius:14px;background:#fff;font-family:'Nunito',sans-serif;cursor:pointer}
+  .suitbtn .i{font-size:24px;line-height:1.1}
+  .suitbtn .n{font-size:11px;font-weight:800;color:var(--ink-soft)}
+  .suitbtn.sel{border-color:var(--blue);background:var(--sage-tint)}
+  .suitbtn.locked{opacity:.45;cursor:default}
+  .suitbtn.locked .i{filter:grayscale(1)}
+  .sheet .reset,.sheet .place-link{font-weight:800}
+
+  /* Ježek — bigger, blinks, bobs, and can wear outfits */
+  #mascot{width:78px;height:78px;bottom:calc(92px + env(safe-area-inset-bottom));animation:bob 3.2s ease-in-out infinite}
+  #mascot.pop{animation:pop .4s ease}
+  #mascot[data-mood="celebrate"]{animation:bounce .6s ease 2}
+  #mascotBubble{bottom:calc(176px + env(safe-area-inset-bottom));font-family:'Nunito',sans-serif;font-weight:800;font-size:14px;border-radius:16px;padding:9px 14px}
+  body.fb #mascot{bottom:calc(190px + env(safe-area-inset-bottom))}
+  body.fb #mascotBubble{bottom:calc(274px + env(safe-area-inset-bottom))}
+  .m-eyes{transform-origin:50px 56px;animation:blink 4.6s infinite}
+  @keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+  body.onhome #mascot{position:absolute;bottom:auto;top:calc(76px + env(safe-area-inset-top));right:14px;width:88px;height:88px}
+  body.onhome .welcome{padding-right:96px}
+  body.onhome .welcome .hi{font-size:25px}
+  .suit{display:none}
+  #mascot[data-suit="scarf"] .suit[data-s="scarf"],#mascot[data-suit="glasses"] .suit[data-s="glasses"],
+  #mascot[data-suit="party"] .suit[data-s="party"],#mascot[data-suit="crown"] .suit[data-s="crown"]{display:block}
+
+  /* ---- dark theme overrides (hard-coded light bits from the skin above) ---- */
+  html,body{background:var(--paper);color-scheme:dark}
+  .hud,.footer{background:var(--paper)}
+  .review,.badge,.reward,.lessonbody,.lessoncall,.suitbtn,.fill,.btn.ghost,.pbtn{background:var(--card)}
+  .review.boss{background:linear-gradient(135deg,#8549BA,#CE82FF)}
+  .fill{color:var(--ink)}
+  .opt:hover:not(:disabled){background:#2A3A43}
+  .qbar{background:#37464F}
+  .ring-bg{stroke:#37464F}
+  .stars .off,.result .bigstars .off{color:#37464F}
+  .btn:disabled{background:#37464F;color:#6B7B84;box-shadow:0 5px 0 #2A363D}
+  .btn.small[style*="--gold"],.bossbtn{color:#3C3C3C !important}
+  .opt.correct{color:#8FE02F}
+  .opt.wrong{color:#FF7B7B}
+  .footer.fb-ok .fmsg{color:#8FE02F}
+  .footer.fb-no .fmsg,.footer.fb-no .fmsg small{color:#FF7B7B}
+  .banner.up{color:#8FE02F}
+  .banner.down,.explain-box{color:#FFD84D}
+  .unlock{color:#5CC8FF}
+  .mbtn.sel{color:#5CC8FF}
+  .mbtn.matched{color:#8FE02F}
+  .mbtn.bad{color:#FF7B7B}
+  .gloss .pop,#mascotBubble{background:#37464F;color:#fff}
+  .gloss .pop::after{border-top-color:#37464F}
+  #mascotBubble::after{border-top-color:#37464F}
+  .nb span{color:#FFD84D}
+  .story-card:hover{background:#243239}
+  .sheet{background:var(--card)}
+  .lvlbtn{background:#131F24}
+  .suitbtn.sel{background:var(--sage-tint)}
+  .reminderbox .rem-code{background:#131F24;color:var(--ink-soft)}
+  .scrim{background:rgba(0,0,0,.65)}
 </style>
 </head>
-<body>
+<body class="onhome">
 <div class="app">
 
   <div class="hud">
@@ -304,11 +520,11 @@
   <!-- WORD MATCH -->
   <div class="scroll hidden matchwrap" id="match"></div>
 
-  <div class="footer hidden" id="footer"><button class="btn" id="footerBtn"></button></div>
+  <div class="footer hidden" id="footer"><div class="fmsg" id="footerMsg"></div><button class="btn" id="footerBtn"></button></div>
 
   <!-- MASCOT (Ježek the hedgehog) -->
   <div id="mascotBubble"></div>
-  <svg id="mascot" data-mood="idle" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <svg id="mascot" data-mood="idle" data-suit="none" viewBox="0 -18 100 118" xmlns="http://www.w3.org/2000/svg">
     <!-- spikes -->
     <g fill="#6E5847">
       <path d="M50 4 L58 24 L42 24 Z"/><path d="M30 10 L44 26 L26 30 Z"/><path d="M70 10 L74 30 L56 26 Z"/>
@@ -316,19 +532,27 @@
     </g>
     <!-- face -->
     <ellipse cx="50" cy="60" rx="34" ry="30" fill="#D9B89A"/>
+    <ellipse cx="50" cy="68" rx="20" ry="16" fill="#EBD3BA"/>
     <!-- cheeks -->
-    <circle class="m-cheek" cx="28" cy="66" r="5" fill="#E79A8C" opacity=".7"/>
-    <circle class="m-cheek" cx="72" cy="66" r="5" fill="#E79A8C" opacity=".7"/>
+    <circle class="m-cheek" cx="28" cy="66" r="5" fill="#FF8FA3" opacity=".75"/>
+    <circle class="m-cheek" cx="72" cy="66" r="5" fill="#FF8FA3" opacity=".75"/>
     <!-- nose -->
     <ellipse cx="50" cy="74" rx="6" ry="4.5" fill="#3A2E26"/>
-    <!-- eyes -->
-    <circle cx="38" cy="56" r="5.2" fill="#2A211B"/><circle cx="62" cy="56" r="5.2" fill="#2A211B"/>
-    <circle cx="39.6" cy="54.4" r="1.7" fill="#fff"/><circle cx="63.6" cy="54.4" r="1.7" fill="#fff"/>
+    <!-- eyes (blink) -->
+    <g class="m-eyes">
+      <circle cx="38" cy="56" r="6" fill="#2A211B"/><circle cx="62" cy="56" r="6" fill="#2A211B"/>
+      <circle cx="40" cy="54" r="2.1" fill="#fff"/><circle cx="64" cy="54" r="2.1" fill="#fff"/>
+    </g>
     <!-- mouths (one shows per mood) -->
     <path class="m-mouth m-idle" d="M44 82 Q50 86 56 82" stroke="#3A2E26" stroke-width="2.4" fill="none" stroke-linecap="round"/>
     <path class="m-mouth m-happy" d="M42 81 Q50 91 58 81" stroke="#3A2E26" stroke-width="2.6" fill="none" stroke-linecap="round"/>
     <path class="m-mouth m-sad" d="M44 86 Q50 81 56 86" stroke="#3A2E26" stroke-width="2.4" fill="none" stroke-linecap="round"/>
     <ellipse class="m-mouth m-think" cx="50" cy="84" rx="3" ry="2.4" fill="#3A2E26"/>
+    <!-- outfits (unlocked by badges; picked in Settings) -->
+    <g class="suit" data-s="scarf"><path d="M22 82 Q50 100 78 82 L77 93 Q50 111 23 93 Z" fill="#FF4B4B"/><path d="M62 94 L70 112 L58 110 Z" fill="#E03A3A"/><path d="M30 90 L34 97 M42 95 L45 102 M54 96 L56 103" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".7"/></g>
+    <g class="suit" data-s="glasses"><circle cx="38" cy="56" r="10.5" fill="rgba(255,255,255,.28)" stroke="#3C3C3C" stroke-width="2.8"/><circle cx="62" cy="56" r="10.5" fill="rgba(255,255,255,.28)" stroke="#3C3C3C" stroke-width="2.8"/><path d="M48.5 55 Q50 52 51.5 55" stroke="#3C3C3C" stroke-width="2.8" fill="none"/></g>
+    <g class="suit" data-s="party"><path d="M36 14 L50 -14 L64 14 Z" fill="#CE82FF"/><path d="M41 4 L59 4" stroke="#fff" stroke-width="3" opacity=".8"/><path d="M44 -4 L56 -4" stroke="#FFC800" stroke-width="3"/><circle cx="50" cy="-15" r="5" fill="#FFC800"/></g>
+    <g class="suit" data-s="crown"><path d="M32 16 L34 -4 L43 7 L50 -10 L57 7 L66 -4 L68 16 Z" fill="#FFC800" stroke="#E5A800" stroke-width="2.4" stroke-linejoin="round"/><circle cx="34" cy="-5" r="3" fill="#FF4B4B"/><circle cx="50" cy="-11" r="3" fill="#1CB0F6"/><circle cx="66" cy="-5" r="3" fill="#FF4B4B"/></g>
   </svg>
 
 </div>
@@ -338,6 +562,7 @@
     <h3>Nastavení · Settings</h3>
     <p>The app moves her up on its own as she improves — but you can set her level here.</p>
     <div class="lvlbtns" id="lvlPicker"></div>
+    <div class="reminderbox"><div class="rem-h">Ježek's outfit</div><div class="rem-note">Earn outfits by hitting milestones.</div><div class="suitrow" id="suitRow"></div><button class="btn ghost small" id="muteBtn" onclick="toggleMute()"></button></div>
     <div id="backupBox" class="reminderbox"></div>
     <button class="btn" onclick="closeSettings()">Hotovo · Done</button>
     <div class="linkrow">

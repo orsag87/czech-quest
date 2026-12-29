@@ -4,7 +4,7 @@
    Spanish Quest (orsag87.github.io/spanish-quest/) shares this origin. Deleting
    "everything that isn't CACHE" wiped its offline copy on every release here. */
 const PREFIX = "czech-quest-";
-const CACHE = PREFIX + "v14";
+const CACHE = PREFIX + "v16";
 const ASSETS = ["./", "./index.html", "./app.js", "./content.js", "./manifest.json"];
 
 self.addEventListener("install", e => {

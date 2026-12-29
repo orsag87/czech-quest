@@ -7,8 +7,8 @@ const LEVELS = ["A1","A2","B1","B2","C1","C2"];
 const LEARNER = "Natasha";
 const LEVEL_NAMES = { A1:"beginner", A2:"elementary", B1:"intermediate", B2:"upper-intermediate", C1:"advanced", C2:"mastery" };
 const LEVEL_COLOR = {
-  A1:["#3F9794","#E1F0EF"], A2:["#E0A93B","#FBF0D8"], B1:["#C8443F","#F8E5E4"],
-  B2:["#7B4EA3","#EEE7F5"], C1:["#34507A","#E4EAF3"], C2:["#1F6F50","#E3F1EA"]
+  A1:["#58CC02","#E5F8D2"], A2:["#1CB0F6","#DDF4FF"], B1:["#FF9600","#FFF0D5"],
+  B2:["#CE82FF","#F5E4FF"], C1:["#FF4B4B","#FFE0E0"], C2:["#FFC800","#FFF5CC"]
 };
 const XP_PER_CORRECT = { A1:10, A2:15, B1:20, B2:25, C1:30, C2:35 };
 const DAILY_GOAL_XP = 60;
@@ -24,7 +24,9 @@ const DEFAULTS = {
   placed:false,        // has she done (or skipped) the placement test
   dayXp:0, dayKey:null, // daily-goal tracking
   freezes:2,           // streak freezes banked (a missed day auto-consumes one)
-  lessonsDone:{}       // grammar-lesson id -> true (practiced)
+  lessonsDone:{},      // grammar-lesson id -> true (practiced)
+  suit:"none",         // which Ježek outfit is worn
+  mute:false           // sound effects off
 };
 let S = clone(DEFAULTS);
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
@@ -98,6 +100,13 @@ function applyLevelColor(){
   const c = LEVEL_COLOR[S.level] || LEVEL_COLOR.A2;
   document.documentElement.style.setProperty("--lvl", c[0]);
   document.documentElement.style.setProperty("--lvl-tint", c[1]);
+  // darker shade for the 3D "button edge", and a readable text colour on top of the level colour
+  const n=parseInt(c[0].slice(1),16), r=n>>16&255, g=n>>8&255, b=n&255;
+  const dk=v=>Math.round(v*0.78).toString(16).padStart(2,"0");
+  document.documentElement.style.setProperty("--lvl-dark", "#"+dk(r)+dk(g)+dk(b));
+  const lin=v=>{ v/=255; return v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055,2.4); };
+  const lum=0.2126*lin(r)+0.7152*lin(g)+0.0722*lin(b);
+  document.documentElement.style.setProperty("--on-lvl", lum>0.5 ? "#3C3C3C" : "#FFFFFF");
 }
 function plainText(t){ return t.replace(GLOSS_RE, "$1"); }
 function renderStory(t){ return t.replace(GLOSS_RE, (m,cz,en)=>`<span class="gloss">${cz}<span class="pop">${en}</span></span>`); }
@@ -134,7 +143,7 @@ function storiesAt(l){ return STORIES.filter(s=>s.level===l).sort((a,b)=>(a.diff
 function lessonsAt(l){ return (window.LESSONS||[]).filter(x=>x.level===l).sort((a,b)=>(a.diff||0)-(b.diff||0)); }
 function langBank(l){ const out=[]; lessonsAt(l).forEach(x=>(x.practice||[]).forEach(q=>out.push(q))); return out; }
 const VIEWS = ["home","reading","quiz","lesson","results","placement","match"];
-function show(id){ VIEWS.forEach(v=>document.getElementById(v).classList.toggle("hidden", v!==id)); }
+function show(id){ clearFooterFb(); document.body.classList.toggle("onhome", id==="home"); VIEWS.forEach(v=>document.getElementById(v).classList.toggle("hidden", v!==id)); }
 
 /* ===== VOCAB / SRS ===== */
 function enrollWord(cz, box){
@@ -183,6 +192,60 @@ function vocabQuestion(cz){
 }
 function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
+/* ===== FEEDBACK BANNER, SOUND, OUTFITS (v3 skin) ===== */
+function clearFooterFb(){
+  const f=document.getElementById("footer"); if(!f) return;
+  f.classList.remove("fb-ok","fb-no"); document.body.classList.remove("fb");
+  const m=document.getElementById("footerMsg"); if(m) m.innerHTML="";
+}
+function footerFb(ok, html){
+  const f=document.getElementById("footer");
+  f.classList.remove("fb-ok","fb-no"); void f.offsetWidth; f.classList.add(ok?"fb-ok":"fb-no");
+  document.getElementById("footerMsg").innerHTML=html;
+  document.body.classList.add("fb");
+}
+let _ac=null;
+function sfx(kind){
+  if(S.mute) return;
+  try{
+    _ac=_ac||new (window.AudioContext||window.webkitAudioContext)();
+    if(_ac.state==="suspended") _ac.resume();
+    const t=_ac.currentTime;
+    const seq = kind==="ok"  ? [[659,0],[880,.09]]
+              : kind==="no"  ? [[196,0],[147,.13]]
+              : kind==="win" ? [[523,0],[659,.1],[784,.2],[1047,.32]]
+              : [];
+    seq.forEach(([f,d])=>{
+      const o=_ac.createOscillator(), g=_ac.createGain();
+      o.type = kind==="no" ? "sawtooth" : "triangle"; o.frequency.value=f;
+      g.gain.setValueAtTime(0.0001,t+d); g.gain.exponentialRampToValueAtTime(kind==="no"?0.10:0.18,t+d+0.015); g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.24);
+      o.connect(g); g.connect(_ac.destination); o.start(t+d); o.stop(t+d+0.26);
+    });
+  }catch(e){}
+}
+const SUITS = [
+  { id:"none",    icon:"🦔", name:"Classic",     need:null },
+  { id:"scarf",   icon:"🧣", name:"Scarf",       need:"streak3", hint:"3-day streak" },
+  { id:"glasses", icon:"🤓", name:"Specs",       need:"words25", hint:"25 words learned" },
+  { id:"party",   icon:"🥳", name:"Party hat",   need:"perfect", hint:"a perfect round" },
+  { id:"crown",   icon:"👑", name:"Crown",       need:"boss",    hint:"pass a Boss checkpoint" }
+];
+function suitUnlocked(s){ return !s.need || !!S.badges[s.need]; }
+function applySuit(){
+  const el=document.getElementById("mascot"); if(!el) return;
+  const cur=SUITS.find(x=>x.id===S.suit);
+  el.setAttribute("data-suit", cur && suitUnlocked(cur) ? cur.id : "none");
+}
+function renderSuitRow(){
+  document.getElementById("suitRow").innerHTML = SUITS.map(s=>{
+    const ok=suitUnlocked(s);
+    return `<button class="suitbtn ${s.id===S.suit?'sel':''} ${ok?'':'locked'}" ${ok?`onclick="pickSuit('${s.id}')"`:'disabled'} title="${ok?s.name:'Unlock: '+s.hint}"><span class="i">${ok?s.icon:'🔒'}</span><span class="n">${ok?s.name:s.hint}</span></button>`;
+  }).join("");
+  document.getElementById("muteBtn").textContent = S.mute ? "🔇 Sounds off" : "🔊 Sounds on";
+}
+function pickSuit(id){ S.suit=id; save(); applySuit(); renderSuitRow(); mascot("happy","Líbí se mi to! 😄"); }
+function toggleMute(){ S.mute=!S.mute; save(); renderSuitRow(); if(!S.mute) sfx("ok"); }
+
 /* ===== MASCOT ===== */
 let mascotTimer=null;
 function mascot(mood, text, sticky){
@@ -200,7 +263,7 @@ function mascot(mood, text, sticky){
 function confetti(){
   const c=document.getElementById("fx"); if(!c) return;
   const ctx=c.getContext("2d"); c.width=innerWidth; c.height=innerHeight;
-  const cols=["#E0A93B","#5C7363","#C8443F","#7B4EA3","#3F9794","#2F9E5A"];
+  const cols=["#58CC02","#1CB0F6","#FF9600","#CE82FF","#FF4B4B","#FFC800"];
   const N=130, P=[];
   for(let i=0;i<N;i++) P.push({x:Math.random()*c.width, y:-20-Math.random()*c.height*0.3, r:5+Math.random()*7, c:cols[i%cols.length], vy:2+Math.random()*4, vx:-2+Math.random()*4, a:Math.random()*6.28, va:-0.2+Math.random()*0.4});
   let frames=0;
@@ -232,6 +295,7 @@ function renderHud(){
   document.getElementById("hudStreak").innerHTML = `🔥 ${S.streak}<small>${S.streak===1?"den":"dnů"}</small>`;
   document.getElementById("hudXp").innerHTML = `★ ${S.xp}<small>XP</small>`;
   document.getElementById("hudGoal").innerHTML = dailyRing();
+  applySuit();
 }
 function strongRounds(){ return (S.recent[S.level]||[]).filter(a=>a>=0.85).length; }
 function weakSkills(){ return Object.keys(S.miss).filter(k=>S.miss[k]>=2); }
@@ -468,7 +532,10 @@ function afterAnswer(item, correct){
   else if(item.trick) ex.innerHTML=`<div class="explain-box">💡 Trick question — nicely handled.</div>`;
   const f=document.getElementById("footer"); f.classList.remove("hidden");
   const b=document.getElementById("footerBtn");
-  if(qIndex<current.quiz.length-1){ b.textContent="Další · Next"; b.onclick=nextQuestion; }
+  if(correct) footerFb(true, pick(["Správně! ✓","Skvělé! ✓","Přesně tak! ✓","Výborně! ✓"]));
+  else if(item.type==="fill") footerFb(false, `Správná odpověď:<small>${item.a[0]}</small>`);
+  else footerFb(false, `Skoro!<small>Správná odpověď je zelená.</small>`);
+  if(qIndex<current.quiz.length-1){ b.textContent="Pokračovat · Continue"; b.onclick=nextQuestion; }
   else { b.textContent="Hotovo · Finish"; b.onclick=finishQuiz; }
 }
 function answer(i){
@@ -476,8 +543,8 @@ function answer(i){
   const item=current.quiz[qIndex];
   document.querySelectorAll("#qOpts .opt").forEach((b,bi)=>{ b.disabled=true; if(bi===item.a) b.classList.add("correct"); if(bi===i&&i!==item.a) b.classList.add("wrong"); });
   const ok=i===item.a, fb=document.getElementById("qFeedback");
-  if(ok){ fb.textContent="Správně! ✓"; fb.className="qfeedback ok"; mascot("happy", pick(["Skvělé!","Výborně!","Super!","Přesně tak!"])); }
-  else { fb.textContent="Skoro — správně je zelená."; fb.className="qfeedback no"; mascot("sad","To nevadí 💪"); }
+  if(ok){ fb.textContent="Správně! ✓"; fb.className="qfeedback ok"; mascot("happy", pick(["Skvělé!","Výborně!","Super!","Přesně tak!"])); sfx("ok"); }
+  else { fb.textContent="Skoro — správně je zelená."; fb.className="qfeedback no"; mascot("sad","To nevadí 💪"); sfx("no"); }
   record(item,ok); afterAnswer(item,ok); save();
 }
 function submitFill(){
@@ -487,11 +554,11 @@ function submitFill(){
   inp.disabled=true; inp.classList.add(ok?"ok":"bad");
   document.querySelector("#qOpts .btn").disabled=true;
   const fb=document.getElementById("qFeedback");
-  if(ok){ fb.textContent="Správně! ✓"; fb.className="qfeedback ok"; mascot("happy","Přesně!"); }
-  else { fb.textContent=`Skoro — správně: „${item.a[0]}"`; fb.className="qfeedback no"; mascot("sad","Příště to vyjde 💪"); }
+  if(ok){ fb.textContent="Správně! ✓"; fb.className="qfeedback ok"; mascot("happy","Přesně!"); sfx("ok"); }
+  else { fb.textContent=`Skoro — správně: „${item.a[0]}"`; fb.className="qfeedback no"; mascot("sad","Příště to vyjde 💪"); sfx("no"); }
   record(item,ok); afterAnswer(item,ok); save();
 }
-function nextQuestion(){ qIndex++; document.getElementById("footer").classList.add("hidden"); renderQuestion(); }
+function nextQuestion(){ qIndex++; document.getElementById("footer").classList.add("hidden"); clearFooterFb(); renderQuestion(); }
 function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
 
 /* ===== FINISH / RESULTS ===== */
@@ -592,13 +659,15 @@ function renderResults({acc,stars,gained,move,prevLevel,topMissed,newBadges,spec
               : msgs[stars];
   const freezeBanner = S._streakEvent==="froze" ? `<div class="banner up">🛡️ Streak saved, ${LEARNER}! A banked freeze covered a missed day — you're still on a ${S.streak}-day streak 🔥.</div>` : "";
 
-  document.getElementById("results").innerHTML=`<div class="result"><div class="ring">${ring}</div><h1>${pct}%</h1><div class="bigstars">${starString(stars)}</div><p>${headline}</p>${banner}${freezeBanner}${badgeHtml}${lesson}<div class="rewards"><div class="reward"><div class="v" style="color:var(--gold)">+${gained}</div><div class="l">XP</div></div><div class="reward"><div class="v">🔥 ${S.streak}</div><div class="l">streak</div></div></div></div>`;
+  const unlockedSuits = (newBadges||[]).map(b=>SUITS.find(s=>s.need && BADGES[s.need]===b)).filter(Boolean);
+  const unlockHtml = unlockedSuits.length ? `<div class="unlock">🦔 New outfit for Ježek: ${unlockedSuits.map(s=>s.icon+" "+s.name).join(", ")} — pick it in ⚙ Settings.</div>` : "";
+  document.getElementById("results").innerHTML=`<div class="result"><div class="ring">${ring}</div><h1>${pct}%</h1><div class="bigstars">${starString(stars)}</div><p>${headline}</p>${banner}${freezeBanner}${badgeHtml}${unlockHtml}${lesson}<div class="rewards"><div class="reward"><div class="v" style="color:var(--gold)">+${gained}</div><div class="l">XP</div></div><div class="reward"><div class="v">🔥 ${S.streak}</div><div class="l">streak</div></div></div></div>`;
   show("results");
   const f=document.getElementById("footer"); f.classList.remove("hidden");
   const b=document.getElementById("footerBtn"); b.textContent="Domů · Home"; b.onclick=goHome;
 
-  if(stars===3 || special==="boss-pass" || move==="up"){ confetti(); mascot("celebrate", special==="boss-pass"?"Šampión! 🏅":"Skvělá práce! 🎉", true); }
-  else if(stars>=2){ mascot("happy","Dobře! 👏", true); }
+  if(stars===3 || special==="boss-pass" || move==="up"){ confetti(); sfx("win"); mascot("celebrate", special==="boss-pass"?"Šampión! 🏅":"Skvělá práce! 🎉"); }
+  else if(stars>=2){ mascot("happy","Dobře! 👏"); }
   else mascot("idle","");
 }
 
@@ -785,12 +854,12 @@ function evalMatch(){
     matchTotal++; if(!wasDirty) matchClean++;
     matchedThisBoard++; selL=null; selR=null;
     save(); updateMatchCount();
-    mascot("happy", pick(["✓","Super!","Přesně!","Bravo!"]));
+    mascot("happy", pick(["✓","Super!","Přesně!","Bravo!"])); sfx("ok");
     if(matchedThisBoard>=matchPairs.length){ matchLock=true; setTimeout(nextMatchBoard,650); }
   } else {
     matchLock=true; matchDirty.add(cz);
     lb.classList.add("bad"); rb.classList.add("bad");
-    mascot("sad","Zkus to znovu");
+    mascot("sad","Zkus to znovu"); sfx("no");
     const sl=selL, sr=selR;
     setTimeout(()=>{
       const a=document.getElementById("L"+sl), b=document.getElementById("R"+sr);
@@ -931,7 +1000,7 @@ function skipPlacement(){ S.placed=true; save(); closeSettings(); goHome(); }
 /* ===== SETTINGS ===== */
 function openSettings(){
   document.getElementById("lvlPicker").innerHTML=LEVELS.map(l=>`<div class="lvlbtn ${l===S.level?'sel':''}" data-l="${l}" onclick="pickLevel('${l}')">${l}</div>`).join("");
-  renderBackupBox();
+  renderBackupBox(); renderSuitRow();
   document.getElementById("scrim").classList.add("show");
 }
 function closeSettings(){ document.getElementById("scrim").classList.remove("show"); }
